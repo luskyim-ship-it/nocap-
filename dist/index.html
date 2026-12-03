@@ -7,7 +7,7 @@
 <style>
 * { box-sizing: border-box }
 html { scrollbar-gutter: stable }
-html.is-lotion-transitioning { overflow: hidden }
+html.is-hero-transitioning { overflow: hidden }
 body { margin: 0; background: #f8f8f8; color: #181818; font: 1rem/1.6 Pretendard, system-ui, sans-serif; word-break: keep-all }
 .wrap { width: min(100% - 2rem, 72rem); margin-inline: auto }
 section { border-bottom: 1px solid #ccc }
@@ -148,7 +148,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   mask-image: radial-gradient(circle closest-side, #000 96%, transparent 100%);
 }
 .hero-aim-point { position: absolute; left: 50.5%; top: 50% }
-.lotion-overlay {
+.hero-light-overlay {
   position: fixed;
   inset: 0;
   z-index: 10;
@@ -156,16 +156,32 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   visibility: hidden;
   touch-action: none;
 }
-.lotion-overlay.is-playing { visibility: visible }
-.lotion-overlay :is(video, canvas) {
+.hero-light-overlay.is-playing { visibility: visible }
+.hero-face-light {
   position: absolute;
   inset: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  filter: saturate(0.5) brightness(1.18);
+  visibility: hidden;
+  pointer-events: none;
+  mix-blend-mode: screen;
 }
-.lotion-overlay.is-packed video { opacity: 0 }
+.hero-face-light.is-playing { visibility: visible }
+.hero-face-light-sheen { transform-box: fill-box; transform-origin: center }
+.hero-light-spread {
+  /* Pale specular highlight sampled from the mascot video's water. */
+  position: absolute;
+  left: var(--light-x);
+  top: var(--light-y);
+  width: var(--light-size);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0;
+  background: radial-gradient(circle closest-side,
+    #f4f9ff 54%, rgb(244 249 255 / 82%) 66%,
+    rgb(225 237 244 / 36%) 81%, transparent 100%);
+}
 .hero-prop-art::before {
   content: "";
   z-index: 1;
@@ -258,6 +274,29 @@ footer { padding-block: 1.5rem }
   <div class="hero-gauge-ticks" aria-hidden="true"></div>
   <div class="hero-gauge-marker" aria-hidden="true">100%</div>
 </div>
+<svg class="hero-face-light" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <path id="mascot-face-surface" d="M 673 192 C 647 188 590 227 562 279 C 542 312 534 353 552 387 C 571 421 625 443 677 434 C 736 426 764 395 767 352 C 770 304 739 268 705 240 C 686 224 673 211 679 201 Q 682 193 673 192 Z"/>
+    <clipPath id="mascot-face-clip"><use href="#mascot-face-surface"/></clipPath>
+    <radialGradient id="mascot-face-sheen-gradient">
+      <stop offset="0" stop-color="#f4f9ff" stop-opacity=".92"/>
+      <stop offset=".48" stop-color="#f4f9ff" stop-opacity=".62"/>
+      <stop offset="1" stop-color="#e1edf4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mascot-face-rim-gradient" x2=".75" y2="1">
+      <stop offset="0" stop-color="#f4f9ff" stop-opacity=".88"/>
+      <stop offset=".72" stop-color="#e1edf4" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#e1edf4" stop-opacity=".12"/>
+    </linearGradient>
+  </defs>
+  <g class="hero-face-light-pose" clip-path="url(#mascot-face-clip)">
+    <g class="hero-face-light-sheen">
+      <ellipse cx="654" cy="324" rx="96" ry="82" fill="url(#mascot-face-sheen-gradient)"/>
+    </g>
+    <path class="hero-face-light-rim" pathLength="1" d="M 672 200 C 641 203 592 239 569 284 C 549 321 543 355 558 382 C 581 423 637 435 682 426 C 724 420 748 400 756 371"
+          fill="none" stroke="url(#mascot-face-rim-gradient)" stroke-width="7" stroke-linecap="round" stroke-dasharray="1" stroke-dashoffset="1"/>
+  </g>
+</svg>
 </div>
 </section>
 <section id="product" aria-labelledby="product-title" tabindex="-1">
@@ -285,9 +324,8 @@ footer { padding-block: 1.5rem }
 <div class="wrap"><h2 id="type-title">타이포 디자인</h2><p class="statement">필요한 케어를<br>더 간편하게.</p></div>
 </section>
 </main>
-<div class="lotion-overlay" aria-hidden="true">
-  <video src="lotion-transition.webm" preload="auto" muted playsinline disablepictureinpicture></video>
-  <canvas width="864" height="496" hidden></canvas>
+<div class="hero-light-overlay" aria-hidden="true">
+  <div class="hero-light-spread"></div>
 </div>
 <footer class="wrap"><a class="brand" href="#top" aria-label="NOCAP, 페이지 맨 위로">NOCAP</a></footer>
 <script>
@@ -428,16 +466,13 @@ footer { padding-block: 1.5rem }
   lensObserver.observe(viewport);
   const product = document.querySelector('#product');
   const productModel = product.querySelector('.product-model');
-  const overlay = document.querySelector('.lotion-overlay');
-  const video = overlay.querySelector('video');
-  const canvas = overlay.querySelector('canvas');
-  const context = canvas.getContext('2d');
-  const pixels = document.createElement('canvas');
-  const pixelContext = pixels.getContext('2d', { willReadFrequently: true });
+  const lightOverlay = document.querySelector('.hero-light-overlay');
+  const lightSpread = lightOverlay.querySelector('.hero-light-spread');
+  const faceLight = viewport.querySelector('.hero-face-light');
+  const facePose = faceLight.querySelector('.hero-face-light-pose');
+  const faceSheen = faceLight.querySelector('.hero-face-light-sheen');
+  const faceRim = faceLight.querySelector('.hero-face-light-rim');
   const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
-  // The first fully opaque source frame is frame 75 at 24 fps.
-  const fullCoverageTime = 75 / 24;
-  let mode = 'checking';
   let transitionRunning = false;
   let productIntroRequested = false;
   let productIntroStarted = false;
@@ -596,43 +631,6 @@ footer { padding-block: 1.5rem }
     startProductIntro();
   });
 
-  function loadPackedVideo() {
-    if (mode !== 'checking') return;
-    mode = 'loading-packed';
-    pixels.width = canvas.width;
-    pixels.height = canvas.height * 2;
-    overlay.classList.add('is-packed');
-    canvas.hidden = false;
-    fetch('lotion-transition-mask.mp4')
-      .then(response => {
-        if (!response.ok) throw new Error('Could not load lotion video');
-        return response.blob();
-      })
-      .then(blob => { video.src = URL.createObjectURL(blob); })
-      .catch(() => { mode = 'unavailable'; });
-  }
-
-  function checkVideo() {
-    if (mode === 'loading-packed' && video.videoHeight === pixels.height) mode = 'packed';
-    if (mode !== 'checking') return;
-    pixels.width = pixels.height = 1;
-    pixelContext.drawImage(video, 0, 0, 1, 1, 0, 0, 1, 1);
-    if (pixelContext.getImageData(0, 0, 1, 1).data[3] === 0) mode = 'webm';
-    else loadPackedVideo();
-  }
-
-  video.addEventListener('loadeddata', checkVideo);
-  video.addEventListener('loadedmetadata', () => {
-    if (mode === 'loading-packed') checkVideo();
-  });
-  video.addEventListener('error', loadPackedVideo);
-  if (video.readyState >= 2) checkVideo();
-  else if (video.error) loadPackedVideo();
-
-  function sizeLotionOverlay() {
-    overlay.style.width = `${window.innerWidth}px`;
-  }
-
   function isAimedAtMascot() {
     if (!mascot.videoWidth) return false;
     const frame = mascot.getBoundingClientRect();
@@ -645,97 +643,103 @@ footer { padding-block: 1.5rem }
     return x ** 2 + y ** 2 <= 1;
   }
 
-  function drawPackedFrame(fullyCovered) {
-    const { width, height } = canvas;
-    pixelContext.drawImage(video, 0, 0);
-    const color = pixelContext.getImageData(0, 0, width, height);
-    if (!fullyCovered) {
-      const mask = pixelContext.getImageData(0, height, width, height).data;
-      for (let i = 0; i < mask.length; i += 4) color.data[i + 3] = mask[i];
-    }
-    context.putImageData(color, 0, 0);
-  }
-
-  function playUntilCovered() {
-    return new Promise((resolve, reject) => {
-      const useVideoFrames = 'requestVideoFrameCallback' in video;
-      let frameId;
-      let lastMediaTime = -1;
-      const timeout = setTimeout(() => finish(new Error('Lotion video stalled')), 6500);
-
-      function finish(error) {
-        clearTimeout(timeout);
-        video.removeEventListener('error', fail);
-        video.removeEventListener('ended', fail);
-        if (useVideoFrames) video.cancelVideoFrameCallback(frameId);
-        else cancelAnimationFrame(frameId);
-        video.pause();
-        if (error) reject(error);
-        else resolve();
-      }
-
-      function fail() { finish(new Error('Lotion video ended before covering the screen')); }
-
-      function frame(_, metadata) {
-        const mediaTime = metadata?.mediaTime ?? video.currentTime;
-        const fullyCovered = mediaTime >= fullCoverageTime;
-        if (mode === 'packed' && mediaTime !== lastMediaTime && video.readyState >= 2) drawPackedFrame(fullyCovered);
-        lastMediaTime = mediaTime;
-        if (fullyCovered) finish();
-        else requestFrame();
-      }
-
-      function requestFrame() {
-        frameId = useVideoFrames ? video.requestVideoFrameCallback(frame) : requestAnimationFrame(frame);
-      }
-
-      video.addEventListener('error', fail);
-      video.addEventListener('ended', fail);
-      requestFrame();
-      video.play().catch(finish);
-    });
+  // Offsets sampled along the current clip as the water droplet bobs.
+  const facePositions = [[0, 0], [3, 5], [8, 10], [7, 4], [3, 1], [-5, -6],
+    [-10, -13], [-12, -15], [-10, -12], [-4, -8], [1, -3], [3, 0], [2, 2], [0, 1], [0, 0], [0, 0], [0, 0]];
+  function alignFaceLight() {
+    const time = Math.min(playingMascot.currentTime * 4, facePositions.length - 1);
+    const index = Math.floor(time);
+    const [x, y] = facePositions[index];
+    const [nextX, nextY] = facePositions[index + 1] ?? [x, y];
+    const blend = time - index;
+    facePose.setAttribute('transform', `translate(${x + (nextX - x) * blend} ${y + (nextY - y) * blend})`);
   }
 
   viewport.addEventListener('click', async () => {
-    if (!sceneReady || transitionRunning || video.seeking || !isAimedAtMascot()) return;
-    if (mode !== 'webm' && mode !== 'packed') return;
+    if (!sceneReady || transitionRunning || !isAimedAtMascot()) return;
+
+    const aim = aimPoint.getBoundingClientRect();
+    const originX = aim.left / window.innerWidth;
+    const originY = aim.top / window.innerHeight;
+    function sizeLightOverlay() {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const x = originX * width;
+      const y = originY * height;
+      const farthestCorner = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
+      lightOverlay.style.width = `${width}px`;
+      lightSpread.style.setProperty('--light-x', `${x}px`);
+      lightSpread.style.setProperty('--light-y', `${y}px`);
+      // Keep the soft outer edge beyond the viewport when the light peaks.
+      lightSpread.style.setProperty('--light-size', `${2 * farthestCorner / 0.53}px`);
+    }
 
     transitionRunning = true;
-    document.documentElement.classList.add('is-lotion-transitioning');
-    sizeLotionOverlay();
-    window.addEventListener('resize', sizeLotionOverlay);
-    overlay.classList.add('is-playing');
-    propArt.animate([
-      { scale: 1 }, { scale: 0.94, offset: 0.32 }, { scale: 1 }
-    ], { duration: 100, easing });
+    document.documentElement.classList.add('is-hero-transitioning');
+    sizeLightOverlay();
+    window.addEventListener('resize', sizeLightOverlay);
+    lightOverlay.classList.add('is-playing');
+    const reduceMotion = reducedMotion.matches;
+    let faceTrackingFrame = 0;
+    if (!reduceMotion) {
+      propArt.animate([
+        { scale: 1 }, { scale: 0.94, offset: 0.32 }, { scale: 1 }
+      ], { duration: 100, easing });
+    }
 
     try {
-      await playUntilCovered();
-      overlay.style.backgroundColor = getComputedStyle(document.body).backgroundColor;
+      if (!reduceMotion) {
+        faceLight.classList.add('is-playing');
+        function trackFace() {
+          alignFaceLight();
+          faceTrackingFrame = requestAnimationFrame(trackFace);
+        }
+        trackFace();
+        const faceTiming = { duration: 470, easing: 'ease-in-out', fill: 'forwards' };
+        faceRim.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], faceTiming);
+        await faceSheen.animate([
+          { translate: '12px 18px', scale: 0.45, opacity: 0 },
+          { translate: '-26px -56px', scale: 0.88, opacity: 0.85, offset: 0.45 },
+          { translate: '32px 48px', scale: 1.55, opacity: 0.72 }
+        ], faceTiming).finished;
+        faceLight.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 360, easing: 'ease-out', fill: 'forwards'
+        });
+      }
+      await lightSpread.animate([
+        { scale: reduceMotion ? 1 : 0.02, opacity: 0 },
+        { scale: 1, opacity: 1 }
+      ], {
+        duration: reduceMotion ? 180 : 680,
+        easing: reduceMotion ? 'ease-in-out' : 'cubic-bezier(0.42, 0, 0.3, 1)',
+        fill: 'forwards'
+      }).finished;
+
+      lightOverlay.style.backgroundColor = getComputedStyle(document.body).backgroundColor;
       window.scrollTo({ top: product.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
       await new Promise(resolve => requestAnimationFrame(resolve));
       requestProductIntro();
-      const lotionFrame = mode === 'packed' ? canvas : video;
+
       const fade = [{ opacity: 1 }, { opacity: 0 }];
       await Promise.all([
-        lotionFrame.animate(fade, {
-          duration: 480, easing: 'ease-in-out', fill: 'forwards'
+        lightSpread.animate(fade, {
+          duration: reduceMotion ? 180 : 420, easing: 'ease-in-out', fill: 'forwards'
         }).finished,
-        overlay.animate(fade, {
-          delay: 320, duration: 440, easing: 'ease-in-out', fill: 'forwards'
+        lightOverlay.animate(fade, {
+          delay: reduceMotion ? 0 : 180, duration: reduceMotion ? 240 : 520,
+          easing: 'ease-in-out', fill: 'forwards'
         }).finished
       ]);
       product.focus({ preventScroll: true });
-    } catch (error) {
-      console.warn('Lotion transition could not finish', error);
     } finally {
-      overlay.classList.remove('is-playing');
-      overlay.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
-      overlay.style.removeProperty('background-color');
-      video.currentTime = 0;
-      context.clearRect(0, 0, canvas.width, canvas.height);
-      window.removeEventListener('resize', sizeLotionOverlay);
-      document.documentElement.classList.remove('is-lotion-transitioning');
+      cancelAnimationFrame(faceTrackingFrame);
+      faceLight.classList.remove('is-playing');
+      faceLight.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+      lightOverlay.classList.remove('is-playing');
+      lightOverlay.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+      lightOverlay.style.removeProperty('background-color');
+      window.removeEventListener('resize', sizeLightOverlay);
+      document.documentElement.classList.remove('is-hero-transitioning');
       transitionRunning = false;
     }
   });
