@@ -6,12 +6,19 @@
 <title>NOCAP | 메인 페이지 와이어프레임</title>
 <style>
 * { box-sizing: border-box }
+html { scrollbar-gutter: stable }
+html.is-lotion-transitioning { overflow: hidden }
 body { margin: 0; background: #f8f8f8; color: #181818; font: 1rem/1.6 Pretendard, system-ui, sans-serif; word-break: keep-all }
 .wrap { width: min(100% - 2rem, 72rem); margin-inline: auto }
-header, section { border-bottom: 1px solid #ccc }
-header .wrap { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1rem; flex-wrap: wrap }
+section { border-bottom: 1px solid #ccc }
+.site-logo {
+  position: fixed;
+  top: 1rem;
+  left: max(1rem, calc((100% - 72rem) / 2));
+  z-index: 2;
+}
 a { color: inherit; text-underline-offset: .25em }
-header .brand img { display: block; width: 7rem; height: auto }
+.site-logo img { display: block; width: 7rem; height: auto }
 .brand { font-weight: 900; font-size: 1.6rem; text-decoration: none }
 section { padding-block: clamp(2.5rem, 7vw, 6rem) }
 h1,h2,h3,p,figure,dl,dd { margin: 0 }
@@ -29,7 +36,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   top: 0;
   display: grid;
   place-items: center;
-  min-height: calc(100svh - var(--header-height, 0px));;
+  min-height: 100svh;
 }
 .has-scroll-intro .hero-intro, .has-scroll-intro .hero-stage { grid-area: 1 / 1 }
 .has-scroll-intro .hero-intro {
@@ -39,7 +46,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   transform: scale(var(--intro-scale, 1));
 }
 .has-scroll-intro .hero-stage { margin-top: 0 }
-.has-scroll-intro :is(.hero-stage, .hero-mascot) {
+.has-scroll-intro :is(.hero-stage, .hero-mascot-loop) {
   opacity: var(--stage-opacity, 0);
   visibility: var(--stage-visibility, hidden);
 }
@@ -66,6 +73,25 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   transition: rotate 300ms ease-out;
 }
 .hero-prop-art img { position: relative; display: block; width: 100%; height: auto }
+.hero-aim-point { position: absolute; left: 50.5%; top: 50% }
+.lotion-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  visibility: hidden;
+  touch-action: none;
+}
+.lotion-overlay.is-playing { visibility: visible }
+.lotion-overlay :is(video, canvas) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.5) brightness(1.18);
+}
+.lotion-overlay.is-packed video { opacity: 0 }
 .hero-prop-art::before {
   content: "";
   position: absolute;
@@ -82,16 +108,22 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 @media (prefers-reduced-motion: reduce) {
   .hero-prop-art, .hero-prop-art::before { transition: none }
 }
-.hero-mascot {
+.hero-mascot-loop {
   position: absolute;
   inset: 0;
   z-index: -1;
+  isolation: isolate;
+  pointer-events: none;
+}
+.hero-mascot {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
-  pointer-events: none;
 }
+.hero-mascot + .hero-mascot { opacity: 0 }
 @media (prefers-reduced-motion: reduce) {
   .has-scroll-intro .hero-intro { transform: none }
   .hero-prop { transform: none; translate: none; transition: none }
@@ -104,10 +136,12 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   animation: product-float 4.5s ease-in-out infinite;
 }
 .product-model img { width: 100%; height: 100%; object-fit: contain }
+.product-model.is-intro-pending { opacity: 0; animation: none }
 .product-copy { max-width: 34rem; margin-inline: auto; text-align: center }
 @keyframes product-float {
-  0%, 100% { transform: translateY(5px) }
-  50% { transform: translateY(-5px) }
+  0%, 100% { transform: translateY(0) }
+  25% { transform: translateY(-5px) }
+  75% { transform: translateY(5px) }
 }
 @media (prefers-reduced-motion: reduce) {
   .product-model { animation: none }
@@ -127,9 +161,7 @@ footer { padding-block: 1.5rem }
 <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js"></script>
 </head>
 <body id="top">
-<header><div class="wrap">
-<a class="brand" href="#top"><img src="nocap-logo.png" width="601" height="145" alt="NOCAP"></a>
-</div></header>
+<a class="brand site-logo" href="#top"><img src="nocap-logo.png" width="601" height="145" alt="NOCAP"></a>
 <main>
 <section id="hero" aria-labelledby="hero-title">
 <div class="hero-viewport">
@@ -137,23 +169,28 @@ footer { padding-block: 1.5rem }
 <p class="label">NOCAP · ALL-IN-ONE MOISTURE LOTION</p>
 <h1 id="hero-title">졸린 아침,<br>당신을 깨우는 히어로</h1>
 </div>
-<video class="hero-mascot" src="mascot-water-v2.mp4" width="864" height="496"
-       autoplay muted loop playsinline aria-label="튜브를 타고 물 위에 떠 있는 물방울 마스코트"></video>
+<div class="hero-mascot-loop">
+  <video class="hero-mascot" src="mascot-water-v2.mp4?v=eyes-closed" width="864" height="496"
+         autoplay muted playsinline preload="auto" aria-label="튜브를 타고 물 위에 떠 있는 물방울 마스코트"></video>
+  <video class="hero-mascot" src="mascot-water-v2.mp4?v=eyes-closed" width="864" height="496"
+         autoplay muted playsinline preload="auto" aria-hidden="true"></video>
+</div>
 <div class="wrap hero-stage">
 <div class="hero-prop">
   <div class="hero-prop-art">
     <img class="prop-image" src="lotion-prop-v3.png" width="1049" height="1030" alt="로션총">
+    <span class="hero-aim-point" aria-hidden="true"></span>
   </div>
 </div>
 </div>
 </div>
 </section>
-<section id="product" aria-labelledby="product-title">
+<section id="product" aria-labelledby="product-title" tabindex="-1">
 <div class="wrap">
 <figure class="product-visual">
   <model-viewer class="product-model" src="nocap-product.glb" poster="nocap-product.webp"
                 alt="NOCAP 올인원 모이스처 로션 제품의 3D 모델" camera-orbit="0deg 83deg auto"
-                interaction-prompt="none" loading="lazy">
+                interaction-prompt="none" loading="eager">
     <img slot="poster" src="nocap-product.webp" alt="NOCAP 올인원 모이스처 로션" loading="lazy">
   </model-viewer>
 </figure>
@@ -173,6 +210,10 @@ footer { padding-block: 1.5rem }
 <div class="wrap"><h2 id="type-title">타이포 디자인</h2><p class="statement">필요한 케어를<br>더 간편하게.</p></div>
 </section>
 </main>
+<div class="lotion-overlay" aria-hidden="true">
+  <video src="lotion-transition.webm" preload="auto" muted playsinline disablepictureinpicture></video>
+  <canvas width="864" height="496" hidden></canvas>
+</div>
 <footer class="wrap"><a class="brand" href="#top" aria-label="NOCAP, 페이지 맨 위로">NOCAP</a></footer>
 <script>
 {
@@ -184,7 +225,6 @@ footer { padding-block: 1.5rem }
   let propAngle = 0;
   let spinTimer;
 
-  const header = document.querySelector('header');
   const intro = hero.querySelector('.hero-intro');
   let sceneReady = false;
   let wheelProgress = 0;
@@ -192,9 +232,378 @@ footer { padding-block: 1.5rem }
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let pendingFrame = 0;
 
+  const [mascot, mascotStandby] = viewport.querySelectorAll('.hero-mascot');
+  const mascotFadeMs = 100;
+  let playingMascot = mascot;
+  let nextMascot = mascotStandby;
+  let mascotTimer;
+  let mascotSwitching = false;
+  mascotStandby.pause();
+
+  function scheduleMascotSwitch() {
+    clearTimeout(mascotTimer);
+    if (mascotSwitching || !Number.isFinite(playingMascot.duration)) return;
+
+    const remaining = (playingMascot.duration - playingMascot.currentTime) * 1000;
+    if (remaining > mascotFadeMs + 4 && !playingMascot.ended) {
+      if (!playingMascot.paused) mascotTimer = setTimeout(scheduleMascotSwitch, remaining - mascotFadeMs);
+    } else if (nextMascot.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !nextMascot.seeking) {
+      switchMascots();
+    }
+  }
+
+  async function switchMascots() {
+    mascotSwitching = true;
+    try {
+      await nextMascot.play();
+    } catch {
+      mascotSwitching = false;
+      mascotTimer = setTimeout(scheduleMascotSwitch, 500);
+      return;
+    }
+
+    // Fade over the opaque outgoing frame so the hero never dims between clips.
+    playingMascot.style.zIndex = '0';
+    nextMascot.style.zIndex = '1';
+    const fade = nextMascot.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: mascotFadeMs, easing: 'ease-in-out', fill: 'forwards'
+    });
+    await fade.finished;
+
+    playingMascot.style.opacity = '0';
+    nextMascot.style.opacity = '1';
+    fade.cancel();
+    playingMascot.pause();
+    playingMascot.currentTime = 0;
+    [playingMascot, nextMascot] = [nextMascot, playingMascot];
+    mascotSwitching = false;
+    scheduleMascotSwitch();
+  }
+
+  for (const clip of [mascot, mascotStandby]) {
+    for (const event of ['playing', 'timeupdate', 'canplay', 'seeked', 'ended']) {
+      clip.addEventListener(event, scheduleMascotSwitch);
+    }
+  }
+  scheduleMascotSwitch();
+  const propArt = prop.querySelector('.hero-prop-art');
+  const aimPoint = prop.querySelector('.hero-aim-point');
+  const product = document.querySelector('#product');
+  const productModel = product.querySelector('.product-model');
+  const overlay = document.querySelector('.lotion-overlay');
+  const video = overlay.querySelector('video');
+  const canvas = overlay.querySelector('canvas');
+  const context = canvas.getContext('2d');
+  const pixels = document.createElement('canvas');
+  const pixelContext = pixels.getContext('2d', { willReadFrequently: true });
+  const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  // The first fully opaque source frame is frame 75 at 24 fps.
+  const fullCoverageTime = 75 / 24;
+  let mode = 'checking';
+  let transitionRunning = false;
+  let productIntroRequested = false;
+  let productIntroStarted = false;
+  let productIntroFinished = false;
+  const productOrbit = { yaw: 0, pitch: 0, targetYaw: 0, targetPitch: 0 };
+  let productFrontYaw = 0;
+  let productYawDirection = 0;
+  let productYawVelocity = 0;
+  let productReturning = false;
+  let orbitFrame = 0;
+  let previousOrbitTime = 0;
+
+  function setProductOrbit(yaw, pitch = 0) {
+    productModel.setAttribute('camera-orbit', `${yaw}deg ${83 + pitch}deg auto`);
+    productModel.jumpCameraToGoal();
+  }
+
+  function animateProductOrbit(now) {
+    const elapsed = previousOrbitTime ? Math.min(now - previousOrbitTime, 64) : 16;
+    const amount = 1 - Math.exp(-elapsed / 460);
+    const yawDelta = productOrbit.targetYaw - productOrbit.yaw;
+    const pitchDelta = productOrbit.targetPitch - productOrbit.pitch;
+    if (Math.hypot(yawDelta, pitchDelta) < 0.05) {
+      productOrbit.yaw = productOrbit.targetYaw;
+      productOrbit.pitch = productOrbit.targetPitch;
+      setProductOrbit(productOrbit.yaw, productOrbit.pitch);
+      productYawVelocity = 0;
+      orbitFrame = previousOrbitTime = 0;
+      return;
+    }
+
+    const yawStep = yawDelta * amount;
+    productOrbit.yaw += yawStep;
+    productYawVelocity = yawStep / elapsed;
+    if (Math.abs(yawStep) > 0.001) productYawDirection = Math.sign(yawStep);
+    productOrbit.pitch += pitchDelta * amount;
+    setProductOrbit(productOrbit.yaw, productOrbit.pitch);
+    previousOrbitTime = now;
+    orbitFrame = requestAnimationFrame(animateProductOrbit);
+  }
+
+  function aimProduct(yaw, pitch) {
+    if (productReturning) {
+      cancelAnimationFrame(orbitFrame);
+      orbitFrame = previousOrbitTime = 0;
+      productReturning = false;
+      productFrontYaw = 360 * Math.round((productOrbit.yaw - yaw) / 360);
+    }
+    productOrbit.targetYaw = productFrontYaw + yaw;
+    productOrbit.targetPitch = pitch;
+    if (!orbitFrame) orbitFrame = requestAnimationFrame(animateProductOrbit);
+  }
+
+  function returnProductToFront() {
+    if (!productIntroFinished || productReturning || reducedMotion.matches) return;
+
+    const { yaw, pitch } = productOrbit;
+    const nearestFront = 360 * Math.round(yaw / 360);
+    const direction = productYawDirection || Math.sign(nearestFront - yaw);
+    const front = Math.abs(yaw - nearestFront) < 0.05 ? nearestFront
+      : 360 * (direction > 0 ? Math.ceil(yaw / 360) : Math.floor(yaw / 360));
+    const distance = front - yaw;
+    if (Math.hypot(distance, pitch) < 0.05 && !orbitFrame) return;
+
+    cancelAnimationFrame(orbitFrame);
+    productReturning = true;
+    const duration = Math.min(3000, 1100 + Math.abs(distance) * 5.5);
+    const slope = distance ? Math.max(0, Math.min(3, productYawVelocity * duration / distance)) : 0;
+    const start = performance.now();
+
+    function decelerate(now) {
+      const t = Math.min(1, (now - start) / duration);
+      const remaining = 1 - t;
+      const blend = t * t * (3 - 2 * t);
+      // Match the incoming speed when possible and reach the front with zero speed.
+      productOrbit.yaw = yaw + distance * (blend + slope * t * remaining * remaining);
+      productOrbit.pitch = pitch * (1 - blend);
+      setProductOrbit(productOrbit.yaw, productOrbit.pitch);
+
+      if (t < 1) orbitFrame = requestAnimationFrame(decelerate);
+      else {
+        productFrontYaw = productOrbit.targetYaw = front;
+        productOrbit.targetPitch = productYawVelocity = 0;
+        productReturning = false;
+        orbitFrame = previousOrbitTime = 0;
+      }
+    }
+
+    orbitFrame = requestAnimationFrame(decelerate);
+  }
+
+  product.addEventListener('pointermove', event => {
+    if (!productIntroFinished || transitionRunning || reducedMotion.matches || event.pointerType !== 'mouse') return;
+    const figure = productModel.parentElement.getBoundingClientRect();
+    const section = product.getBoundingClientRect();
+    const centerX = figure.left + figure.width / 2;
+    const centerY = figure.top + figure.height / 2;
+    const x = event.clientX - centerX;
+    const y = event.clientY - centerY;
+    const xRange = x < 0 ? centerX - section.left : section.right - centerX;
+    const yRange = y < 0 ? centerY - Math.max(section.top, 0) : Math.min(section.bottom, window.innerHeight) - centerY;
+    const proportionalAngle = (distance, range, limit) => {
+      const ratio = distance / Math.max(1, range);
+      return Math.max(-1, Math.min(1, ratio)) * limit;
+    };
+    aimProduct(-proportionalAngle(x, xRange, 180), -proportionalAngle(y, yRange, 40));
+  });
+
+  product.addEventListener('pointerleave', returnProductToFront);
+
+  function startProductIntro() {
+    if (!productIntroRequested || productIntroStarted || !productModel.loaded) return;
+    productIntroStarted = true;
+    productObserver.disconnect();
+    if (reducedMotion.matches) {
+      productModel.classList.remove('is-intro-pending');
+      productIntroFinished = true;
+      return;
+    }
+
+    const startAngle = 330;
+    setProductOrbit(startAngle);
+    const fadeIn = productModel.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 1350, easing: 'ease-in-out', fill: 'forwards'
+    });
+    const startTime = performance.now();
+
+    function rotate(now) {
+      const progress = Math.min(1, (now - startTime) / 2900);
+      const eased = progress * progress * (3 - 2 * progress);
+      setProductOrbit(startAngle * (1 - eased));
+      if (progress < 1) requestAnimationFrame(rotate);
+      else {
+        productModel.classList.remove('is-intro-pending');
+        fadeIn.cancel();
+        productIntroFinished = true;
+      }
+    }
+
+    requestAnimationFrame(rotate);
+  }
+
+  function requestProductIntro() {
+    productIntroRequested = true;
+    startProductIntro();
+  }
+
+  const productObserver = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting && !transitionRunning) requestProductIntro();
+  }, { threshold: 0.15 });
+  productObserver.observe(productModel);
+  productModel.addEventListener('load', startProductIntro);
+  productModel.addEventListener('error', () => productModel.classList.remove('is-intro-pending'));
+  customElements.whenDefined('model-viewer').then(() => {
+    if (!productIntroStarted && !reducedMotion.matches) productModel.classList.add('is-intro-pending');
+    startProductIntro();
+  });
+
+  function loadPackedVideo() {
+    if (mode !== 'checking') return;
+    mode = 'loading-packed';
+    pixels.width = canvas.width;
+    pixels.height = canvas.height * 2;
+    overlay.classList.add('is-packed');
+    canvas.hidden = false;
+    fetch('lotion-transition-mask.mp4')
+      .then(response => {
+        if (!response.ok) throw new Error('Could not load lotion video');
+        return response.blob();
+      })
+      .then(blob => { video.src = URL.createObjectURL(blob); })
+      .catch(() => { mode = 'unavailable'; });
+  }
+
+  function checkVideo() {
+    if (mode === 'loading-packed' && video.videoHeight === pixels.height) mode = 'packed';
+    if (mode !== 'checking') return;
+    pixels.width = pixels.height = 1;
+    pixelContext.drawImage(video, 0, 0, 1, 1, 0, 0, 1, 1);
+    if (pixelContext.getImageData(0, 0, 1, 1).data[3] === 0) mode = 'webm';
+    else loadPackedVideo();
+  }
+
+  video.addEventListener('loadeddata', checkVideo);
+  video.addEventListener('loadedmetadata', () => {
+    if (mode === 'loading-packed') checkVideo();
+  });
+  video.addEventListener('error', loadPackedVideo);
+  if (video.readyState >= 2) checkVideo();
+  else if (video.error) loadPackedVideo();
+
+  function sizeLotionOverlay() {
+    overlay.style.width = `${window.innerWidth}px`;
+  }
+
+  function isAimedAtMascot() {
+    if (!mascot.videoWidth) return false;
+    const frame = mascot.getBoundingClientRect();
+    const aim = aimPoint.getBoundingClientRect();
+    const scale = Math.max(frame.width / mascot.videoWidth, frame.height / mascot.videoHeight);
+    const videoWidth = mascot.videoWidth * scale;
+    const videoHeight = mascot.videoHeight * scale;
+    const x = (aim.left - frame.left - frame.width / 2) / (videoWidth * 0.055);
+    const y = (aim.top - frame.top - frame.height / 2 + videoHeight * 0.025) / (videoHeight * 0.10);
+    return x ** 2 + y ** 2 <= 1;
+  }
+
+  function drawPackedFrame(fullyCovered) {
+    const { width, height } = canvas;
+    pixelContext.drawImage(video, 0, 0);
+    const color = pixelContext.getImageData(0, 0, width, height);
+    if (!fullyCovered) {
+      const mask = pixelContext.getImageData(0, height, width, height).data;
+      for (let i = 0; i < mask.length; i += 4) color.data[i + 3] = mask[i];
+    }
+    context.putImageData(color, 0, 0);
+  }
+
+  function playUntilCovered() {
+    return new Promise((resolve, reject) => {
+      const useVideoFrames = 'requestVideoFrameCallback' in video;
+      let frameId;
+      let lastMediaTime = -1;
+      const timeout = setTimeout(() => finish(new Error('Lotion video stalled')), 6500);
+
+      function finish(error) {
+        clearTimeout(timeout);
+        video.removeEventListener('error', fail);
+        video.removeEventListener('ended', fail);
+        if (useVideoFrames) video.cancelVideoFrameCallback(frameId);
+        else cancelAnimationFrame(frameId);
+        video.pause();
+        if (error) reject(error);
+        else resolve();
+      }
+
+      function fail() { finish(new Error('Lotion video ended before covering the screen')); }
+
+      function frame(_, metadata) {
+        const mediaTime = metadata?.mediaTime ?? video.currentTime;
+        const fullyCovered = mediaTime >= fullCoverageTime;
+        if (mode === 'packed' && mediaTime !== lastMediaTime && video.readyState >= 2) drawPackedFrame(fullyCovered);
+        lastMediaTime = mediaTime;
+        if (fullyCovered) finish();
+        else requestFrame();
+      }
+
+      function requestFrame() {
+        frameId = useVideoFrames ? video.requestVideoFrameCallback(frame) : requestAnimationFrame(frame);
+      }
+
+      video.addEventListener('error', fail);
+      video.addEventListener('ended', fail);
+      requestFrame();
+      video.play().catch(finish);
+    });
+  }
+
+  viewport.addEventListener('click', async () => {
+    if (!sceneReady || transitionRunning || video.seeking || !isAimedAtMascot()) return;
+    if (mode !== 'webm' && mode !== 'packed') return;
+
+    transitionRunning = true;
+    document.documentElement.classList.add('is-lotion-transitioning');
+    sizeLotionOverlay();
+    window.addEventListener('resize', sizeLotionOverlay);
+    overlay.classList.add('is-playing');
+    propArt.animate([
+      { scale: 1 }, { scale: 0.94, offset: 0.32 }, { scale: 1 }
+    ], { duration: 100, easing });
+
+    try {
+      await playUntilCovered();
+      overlay.style.backgroundColor = getComputedStyle(document.body).backgroundColor;
+      window.scrollTo({ top: product.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      requestProductIntro();
+      const lotionFrame = mode === 'packed' ? canvas : video;
+      const fade = [{ opacity: 1 }, { opacity: 0 }];
+      await Promise.all([
+        lotionFrame.animate(fade, {
+          duration: 480, easing: 'ease-in-out', fill: 'forwards'
+        }).finished,
+        overlay.animate(fade, {
+          delay: 320, duration: 440, easing: 'ease-in-out', fill: 'forwards'
+        }).finished
+      ]);
+      product.focus({ preventScroll: true });
+    } catch (error) {
+      console.warn('Lotion transition could not finish', error);
+    } finally {
+      overlay.classList.remove('is-playing');
+      overlay.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+      overlay.style.removeProperty('background-color');
+      video.currentTime = 0;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      window.removeEventListener('resize', sizeLotionOverlay);
+      document.documentElement.classList.remove('is-lotion-transitioning');
+      transitionRunning = false;
+    }
+  });
+
   function updateIntro() {
     pendingFrame = 0;
-    hero.style.setProperty('--header-height', `${header.offsetHeight}px`);
     const distance = Math.max(1, hero.clientHeight - viewport.offsetHeight);
     const heroTop = hero.getBoundingClientRect().top;
     const pageTravel = Math.max(0, -heroTop);
