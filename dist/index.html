@@ -27,7 +27,13 @@ h1 { font-size: clamp(2.35rem, 6vw, 5rem); margin-block: .65rem 1.1rem }
 h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 .label { font-size: .875rem; font-weight: 700; color: #555 }
 .placeholder { border: 1px dashed #858585; background: #ebebeb; display: grid; place-items: center; text-align: center; padding: 1rem }
-#hero { position: relative; isolation: isolate; text-align: center }
+#hero {
+  position: relative;
+  isolation: isolate;
+  text-align: center;
+  --gauge-inset: clamp(.55rem, 1.6vw, 1.4rem);
+  --hero-side-clearance: calc(var(--gauge-inset) + 3.25rem + 12px);
+}
 #hero.has-scroll-intro { padding: 0; padding-bottom: 65svh }
 #hero.has-scroll-intro.is-wheel-intro-complete { padding-bottom: 0 }
 .hero-viewport { position: relative; isolation: isolate; overflow: clip }
@@ -46,7 +52,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   transform: scale(var(--intro-scale, 1));
 }
 .has-scroll-intro .hero-stage { margin-top: 0 }
-.has-scroll-intro :is(.hero-stage, .hero-mascot-loop) {
+.has-scroll-intro :is(.hero-stage, .hero-mascot-loop, .hero-size-gauge) {
   opacity: var(--stage-opacity, 0);
   visibility: var(--stage-visibility, hidden);
 }
@@ -55,24 +61,92 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   position: relative;
   z-index: 1;
   display: block;
-  width: min(100%, 24rem);
+  width: min(100%, 24rem, calc(50vw - var(--hero-side-clearance)), calc(50svh - 12px));
   height: auto;
   margin-inline: auto;
   transform: perspective(800px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
   translate: var(--drift-x, 0px) var(--drift-y, 0px);
-  scale: var(--zoom, 0.9);
-  transition: transform var(--prop-follow-duration, 300ms) cubic-bezier(.2, .65, .3, 1),
-              translate var(--prop-follow-duration, 300ms) cubic-bezier(.22, .55, .3, 1),
-              scale 320ms ease-out;
+  scale: var(--zoom, 1);
+  transition: transform var(--prop-follow-duration, 250ms) cubic-bezier(.2, .65, .3, 1),
+              translate var(--prop-follow-duration, 250ms) cubic-bezier(.22, .55, .3, 1);
 }
 .hero-prop.is-returning { --prop-follow-duration: 1.15s }
+.hero-size-gauge {
+  /* Most frequent opaque blue in lotion-prop-v3.png. */
+  --gauge-accent: #63a5da;
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: var(--gauge-inset);
+  translate: 0 -50%;
+  width: 3.25rem;
+  height: min(34rem, 64svh);
+  pointer-events: none;
+  color: var(--gauge-accent);
+}
+.hero-gauge-ticks {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.hero-gauge-tick {
+  --tick-base: 7px;
+  --tick-strength: 0;
+  display: block;
+  width: calc(var(--tick-base) + 7px * var(--tick-strength));
+  height: 2px;
+  background: color-mix(in srgb, var(--gauge-accent) calc(var(--tick-strength) * 100%), #fff);
+  opacity: calc(.7 + .3 * var(--tick-strength));
+  transition: width 160ms ease, background-color 160ms ease, opacity 160ms ease;
+}
+.hero-gauge-tick:nth-child(5n + 1) { --tick-base: 12px }
+.hero-gauge-marker {
+  /* Light blue sampled from the center reticle. */
+  --reticle-glow: 212 235 252;
+  position: absolute;
+  right: 0;
+  top: var(--gauge-position, 58.8235%);
+  translate: 0 -50%;
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  font: 700 clamp(.65rem, 1.4vw, .85rem)/1 Pretendard, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 5px rgb(var(--reticle-glow) / 55%);
+}
+.hero-gauge-marker::after {
+  content: "";
+  width: 18px;
+  height: 3px;
+  background: #f4fbff;
+  box-shadow: 0 0 4px rgb(182 230 255 / 95%),
+              0 0 11px rgb(116 201 255 / 80%);
+}
 .hero-prop-art {
   position: relative;
   pointer-events: none;
   rotate: var(--prop-spin, 0deg);
   transition: rotate 300ms ease-out;
 }
-.hero-prop-art img { position: relative; display: block; width: 100%; height: auto }
+.hero-prop-art img { position: relative; z-index: 2; display: block; width: 100%; height: auto }
+.hero-lens,
+.hero-prop-art::before {
+  position: absolute;
+  left: 50.5%;
+  top: 50%;
+  width: 80%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+}
+.hero-lens {
+  rotate: calc(-1 * var(--prop-spin, 0deg));
+  transition: rotate 300ms ease-out;
+  mask-image: radial-gradient(circle closest-side, #000 96%, transparent 100%);
+}
 .hero-aim-point { position: absolute; left: 50.5%; top: 50% }
 .lotion-overlay {
   position: fixed;
@@ -94,19 +168,13 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 .lotion-overlay.is-packed video { opacity: 0 }
 .hero-prop-art::before {
   content: "";
-  position: absolute;
-  left: 50.5%;
-  top: 50%;
-  width: 80%;
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  border-radius: 50%;
+  z-index: 1;
   backdrop-filter: blur(var(--lens-blur, 0px));
   transition: backdrop-filter 120ms ease-out;
 }
 .hero-prop.is-spinning { --lens-blur: 7px }
 @media (prefers-reduced-motion: reduce) {
-  .hero-prop-art, .hero-prop-art::before { transition: none }
+  .hero-prop-art, .hero-prop-art::before, .hero-lens { transition: none }
 }
 .hero-mascot-loop {
   position: absolute;
@@ -127,6 +195,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 @media (prefers-reduced-motion: reduce) {
   .has-scroll-intro .hero-intro { transform: none }
   .hero-prop { transform: none; translate: none; transition: none }
+  .hero-gauge-tick { transition: none }
 }
 .product-visual { width: min(100%, 30rem); margin: 0 auto 2rem }
 .product-model {
@@ -176,12 +245,18 @@ footer { padding-block: 1.5rem }
          autoplay muted playsinline preload="auto" aria-hidden="true"></video>
 </div>
 <div class="wrap hero-stage">
-<div class="hero-prop">
+<div class="hero-prop" tabindex="0" role="group" aria-label="로션총 크기 조절" aria-keyshortcuts="ArrowUp ArrowDown Home End">
   <div class="hero-prop-art">
+    <canvas class="hero-lens" width="384" height="384" aria-hidden="true" hidden></canvas>
     <img class="prop-image" src="lotion-prop-v3.png" width="1049" height="1030" alt="로션총">
     <span class="hero-aim-point" aria-hidden="true"></span>
   </div>
 </div>
+</div>
+<div class="hero-size-gauge" role="progressbar" aria-label="로션총 확대 및 축소 비율"
+     aria-valuemin="30" aria-valuemax="200" aria-valuenow="100">
+  <div class="hero-gauge-ticks" aria-hidden="true"></div>
+  <div class="hero-gauge-marker" aria-hidden="true">100%</div>
 </div>
 </div>
 </section>
@@ -221,9 +296,22 @@ footer { padding-block: 1.5rem }
   const viewport = hero.querySelector('.hero-viewport');
   const stage = hero.querySelector('.hero-stage');
   const prop = hero.querySelector('.hero-prop');
-  const propZoom = { element: prop, value: 0.9, min: 0.5, max: 0.9 };
+  const propZoom = { value: 1, target: 1, min: 0.3, max: 2 };
+  const sizeGauge = hero.querySelector('.hero-size-gauge');
+  const gaugeTicks = sizeGauge.querySelector('.hero-gauge-ticks');
+  const gaugeMarker = sizeGauge.querySelector('.hero-gauge-marker');
+  const ticks = Array.from({ length: 21 }, () => {
+    const tick = document.createElement('span');
+    tick.className = 'hero-gauge-tick';
+    return tick;
+  });
+  gaugeTicks.append(...ticks);
+  let propZoomFrame = 0;
+  let lastPropPointer;
   let propAngle = 0;
   let spinTimer;
+  let mascotZoomDirection = 0;
+  let mascotZoomTravel = 0;
 
   const intro = hero.querySelector('.hero-intro');
   let sceneReady = false;
@@ -288,6 +376,56 @@ footer { padding-block: 1.5rem }
   scheduleMascotSwitch();
   const propArt = prop.querySelector('.hero-prop-art');
   const aimPoint = prop.querySelector('.hero-aim-point');
+  const lens = prop.querySelector('.hero-lens');
+  const lensContext = lens.getContext('2d');
+  let lensMagnification = 1;
+  let lensTarget = 1;
+  let lensFrame = 0;
+  let previousLensTime = 0;
+  let lensInView = false;
+
+  function drawLens(now) {
+    const elapsed = previousLensTime ? Math.min(now - previousLensTime, 64) : 16;
+    lensMagnification = reducedMotion.matches ? lensTarget
+      : lensMagnification + (lensTarget - lensMagnification) * (1 - Math.exp(-elapsed / 85));
+    if (Math.abs(lensTarget - lensMagnification) < 0.002) lensMagnification = lensTarget;
+    previousLensTime = now;
+
+    const frame = mascot.getBoundingClientRect();
+    const aim = aimPoint.getBoundingClientRect();
+    const bounds = lens.getBoundingClientRect();
+    if (playingMascot.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && bounds.width && bounds.height) {
+      const scale = Math.max(frame.width / mascot.videoWidth, frame.height / mascot.videoHeight);
+      const width = mascot.videoWidth * scale;
+      const height = mascot.videoHeight * scale;
+      const xScale = lens.width / bounds.width * lensMagnification;
+      const yScale = lens.height / bounds.height * lensMagnification;
+      const x = lens.width / 2 + (frame.left + (frame.width - width) / 2 - aim.left) * xScale;
+      const y = lens.height / 2 + (frame.top + (frame.height - height) / 2 - aim.top) * yScale;
+      lensContext.clearRect(0, 0, lens.width, lens.height);
+      lensContext.drawImage(playingMascot, x, y, width * xScale, height * yScale);
+      if (mascotSwitching && nextMascot.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+        lensContext.globalAlpha = Number(getComputedStyle(nextMascot).opacity);
+        lensContext.drawImage(nextMascot, x, y, width * xScale, height * yScale);
+        lensContext.globalAlpha = 1;
+      }
+    }
+
+    lensFrame = lensInView ? requestAnimationFrame(drawLens) : 0;
+  }
+
+  function queueLensDraw() {
+    if (!lensContext || !lensInView || lensTarget === 1 || lensFrame) return;
+    lens.hidden = false;
+    previousLensTime = 0;
+    lensFrame = requestAnimationFrame(drawLens);
+  }
+
+  const lensObserver = new IntersectionObserver(([entry]) => {
+    lensInView = entry.isIntersecting;
+    queueLensDraw();
+  });
+  lensObserver.observe(viewport);
   const product = document.querySelector('#product');
   const productModel = product.querySelector('.product-model');
   const overlay = document.querySelector('.lotion-overlay');
@@ -649,12 +787,8 @@ footer { padding-block: 1.5rem }
   window.addEventListener('scroll', queueIntroUpdate, { passive: true });
   window.addEventListener('resize', queueIntroUpdate);
 
-  viewport.addEventListener('pointermove', (event) => {
-    if (!sceneReady || introPlaying || event.pointerType !== 'mouse') return;
-    prop.classList.remove('is-returning');
-
+  function positionProp(point) {
     const bounds = viewport.getBoundingClientRect();
-    const point = { x: event.clientX, y: event.clientY };
     const horizontal = (point.x - bounds.left) / bounds.width - 0.5;
     const vertical = (point.y - bounds.top) / bounds.height - 0.5;
     prop.style.setProperty('--tilt-x', `${-vertical * 12}deg`);
@@ -662,32 +796,98 @@ footer { padding-block: 1.5rem }
     const stageBounds = stage.getBoundingClientRect();
     const centerY = stageBounds.top + stageBounds.height / 2;
     const edgeInset = 12;
-    const horizontalTravel = (bounds.width - prop.offsetWidth * propZoom.value) / 2 - edgeInset;
+    const clearance = bounds.right - sizeGauge.getBoundingClientRect().left + edgeInset;
+    const safeScale = Math.max(propZoom.value, propZoom.target);
+    const horizontalTravel = (bounds.width - prop.offsetWidth * safeScale) / 2 - clearance;
     const verticalRoom = vertical < 0 ? centerY - bounds.top : bounds.bottom - centerY;
-    const verticalTravel = verticalRoom - prop.offsetHeight * propZoom.value / 2 - edgeInset;
+    const verticalTravel = verticalRoom - prop.offsetHeight * safeScale / 2 - edgeInset;
     prop.style.setProperty('--drift-x', `${horizontal * 2 * Math.max(0, horizontalTravel)}px`);
     prop.style.setProperty('--drift-y', `${vertical * 2 * Math.max(0, verticalTravel)}px`);
+  }
+
+  function renderPropScale(scale) {
+    propZoom.value = scale;
+    prop.style.setProperty('--zoom', scale);
+    const position = (propZoom.max - scale) / (propZoom.max - propZoom.min);
+    const percent = String(Math.round(scale * 100));
+    sizeGauge.style.setProperty('--gauge-position', `${position * 100}%`);
+    if (sizeGauge.getAttribute('aria-valuenow') !== percent) {
+      sizeGauge.setAttribute('aria-valuenow', percent);
+      gaugeMarker.textContent = `${percent}%`;
+    }
+    ticks.forEach((tick, index) => {
+      const distance = Math.abs(index - position * (ticks.length - 1));
+      tick.style.setProperty('--tick-strength', Math.max(0, 1 - distance / 4) ** 2);
+    });
+    if (lastPropPointer) positionProp(lastPropPointer);
+  }
+
+  function setPropScale(scale) {
+    const target = Math.max(propZoom.min, Math.min(propZoom.max, scale));
+    if (propZoom.target === target) return;
+    propZoom.target = target;
+    cancelAnimationFrame(propZoomFrame);
+    if (reducedMotion.matches) {
+      renderPropScale(target);
+      return;
+    }
+
+    const from = propZoom.value;
+    const start = performance.now();
+    function animateScale(now) {
+      const progress = Math.min(1, (now - start) / 320);
+      const eased = 1 - (1 - progress) ** 3;
+      renderPropScale(progress < 1 ? from + (target - from) * eased : target);
+      if (progress < 1) propZoomFrame = requestAnimationFrame(animateScale);
+    }
+    propZoomFrame = requestAnimationFrame(animateScale);
+  }
+
+  renderPropScale(propZoom.value);
+
+  viewport.addEventListener('pointermove', (event) => {
+    if (!sceneReady || introPlaying || event.pointerType !== 'mouse') return;
+    prop.classList.remove('is-returning');
+    lastPropPointer = { x: event.clientX, y: event.clientY };
+    positionProp(lastPropPointer);
+  });
+
+  prop.addEventListener('keydown', event => {
+    if (!sceneReady || transitionRunning || event.ctrlKey || event.metaKey || event.altKey) return;
+    const sizes = {
+      ArrowUp: propZoom.target + 0.1,
+      ArrowDown: propZoom.target - 0.1,
+      Home: propZoom.min,
+      End: propZoom.max
+    };
+    if (!Object.hasOwn(sizes, event.key)) return;
+    event.preventDefault();
+    setPropScale(sizes[event.key]);
   });
 
   viewport.addEventListener('wheel', (event) => {
     if (event.ctrlKey || event.deltaY === 0 || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
 
     const delta = event.deltaY * ([1, 16, 120][event.deltaMode] ?? 1);
-    const zoom = event.target === prop ? propZoom : null;
     if (introPlaying || (!sceneReady && delta > 0)) {
       if (!event.cancelable) return;
       event.preventDefault();
       if (!introPlaying) playWheelIntro();
       return;
     }
-    if (!sceneReady || !zoom) return;
+    if (!sceneReady || event.target !== prop) return;
     const step = Math.max(-0.15, Math.min(0.15, delta / 800));
-    const next = Math.max(zoom.min, Math.min(zoom.max, zoom.value - step));
     if (!event.cancelable) return;
 
     event.preventDefault();
-    zoom.value = next;
-    zoom.element.style.setProperty('--zoom', next);
+    setPropScale(propZoom.target - step);
+    const direction = Math.sign(delta);
+    if (direction !== mascotZoomDirection) mascotZoomTravel = 0;
+    mascotZoomDirection = direction;
+    mascotZoomTravel = Math.min(600, mascotZoomTravel + Math.abs(delta));
+    const maxMagnification = direction < 0 ? 2 : 1.3;
+    lensTarget = 1 + (maxMagnification - 1) * mascotZoomTravel / 600;
+    queueLensDraw();
     propAngle += delta * 0.1;
     prop.style.setProperty('--prop-spin', `${propAngle}deg`);
     clearTimeout(spinTimer);
@@ -699,6 +899,7 @@ footer { padding-block: 1.5rem }
 
   viewport.addEventListener('pointerleave', (event) => {
     if (event.pointerType !== 'mouse') return;
+    lastPropPointer = undefined;
     prop.classList.add('is-returning');
     prop.style.removeProperty('--tilt-x');
     prop.style.removeProperty('--tilt-y');
