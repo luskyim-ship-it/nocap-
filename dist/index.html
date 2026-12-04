@@ -270,7 +270,7 @@ footer { padding-block: 1.5rem }
 </div>
 </div>
 <div class="hero-size-gauge" role="progressbar" aria-label="로션총 확대 및 축소 비율"
-     aria-valuemin="30" aria-valuemax="200" aria-valuenow="100">
+     aria-valuemin="65" aria-valuemax="150" aria-valuenow="100">
   <div class="hero-gauge-ticks" aria-hidden="true"></div>
   <div class="hero-gauge-marker" aria-hidden="true">100%</div>
 </div>
@@ -302,7 +302,7 @@ footer { padding-block: 1.5rem }
 <section id="product" aria-labelledby="product-title" tabindex="-1">
 <div class="wrap">
 <figure class="product-visual">
-  <model-viewer class="product-model" src="nocap-product.glb" poster="nocap-product.webp"
+  <model-viewer class="product-model" src="NOCAP_product_current.glb" environment-image="NOCAP_studio.hdr" tone-mapping="agx" exposure="1.569" poster="nocap-product.webp"
                 alt="NOCAP 올인원 모이스처 로션 제품의 3D 모델" camera-orbit="0deg 83deg auto"
                 interaction-prompt="none" loading="eager">
     <img slot="poster" src="nocap-product.webp" alt="NOCAP 올인원 모이스처 로션" loading="lazy">
@@ -334,7 +334,7 @@ footer { padding-block: 1.5rem }
   const viewport = hero.querySelector('.hero-viewport');
   const stage = hero.querySelector('.hero-stage');
   const prop = hero.querySelector('.hero-prop');
-  const propZoom = { value: 1, target: 1, min: 0.3, max: 2 };
+  const propZoom = { value: 1, target: 1, min: 0.65, max: 1.5 };
   const sizeGauge = hero.querySelector('.hero-size-gauge');
   const gaugeTicks = sizeGauge.querySelector('.hero-gauge-ticks');
   const gaugeMarker = sizeGauge.querySelector('.hero-gauge-marker');
@@ -879,7 +879,10 @@ footer { padding-block: 1.5rem }
       if (!introPlaying) playWheelIntro();
       return;
     }
-    if (!sceneReady || event.target !== prop) return;
+    if (!sceneReady || event.target !== prop) {
+      if (sceneReady && delta > 0 && event.cancelable) event.preventDefault();
+      return;
+    }
     const step = Math.max(-0.15, Math.min(0.15, delta / 800));
     if (!event.cancelable) return;
 
