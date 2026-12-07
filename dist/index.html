@@ -18,7 +18,9 @@ section { border-bottom: 1px solid #ccc }
   z-index: 2;
 }
 a { color: inherit; text-underline-offset: .25em }
+body:has(#hero:not([hidden]):not(.is-scene-ready)) .site-logo { visibility: hidden }
 .site-logo img { display: block; width: 7rem; height: auto }
+body:has(#hero.is-scene-ready:not([hidden])) .site-logo img { filter: brightness(0) invert(1) }
 .brand { font-weight: 900; font-size: 1.6rem; text-decoration: none }
 section { padding-block: clamp(2.5rem, 7vw, 6rem) }
 h1,h2,h3,p,figure,dl,dd { margin: 0 }
@@ -208,27 +210,138 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   object-position: center;
 }
 .hero-mascot + .hero-mascot { opacity: 0 }
+.hero-wake-face {
+  position: absolute;
+  z-index: 2;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .has-scroll-intro .hero-intro { transform: none }
   .hero-prop { transform: none; translate: none; transition: none }
   .hero-gauge-tick { transition: none }
 }
-.product-visual { width: min(100%, 30rem); margin: 0 auto 2rem }
-.product-model {
-  display: block;
-  width: 100%;
-  height: clamp(16rem, 48svh, 29rem);
-  animation: product-float 4.5s ease-in-out infinite;
+#product { padding-top: 0; container-type: inline-size; overflow: clip }
+.product-view {
+  --product-scroll-length: clamp(16rem, 60svh, 32rem);
+  --product-scroll-phases: 6;
+  margin-bottom: 2rem;
 }
+.product-view::after {
+  content: '';
+  display: block;
+  height: calc(var(--product-scroll-length) * var(--product-scroll-phases));
+}
+.product-stage {
+  --product-copy-side-gap: clamp(0.5rem, 3vw, 3rem);
+  position: sticky;
+  isolation: isolate;
+  top: 0;
+  min-height: 100svh;
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  padding-block: 3.5rem 1.5rem;
+}
+.product-background-window {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  width: 100cqw;
+  transform: translateX(-50%);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.product-background-window::before {
+  content: '';
+  position: absolute;
+  inset: -18px 0 0;
+  background: linear-gradient(rgb(255 255 255 / 38%), rgb(255 255 255 / 38%)), center / cover no-repeat url('product-intro-background.png');
+  transform: translateY(var(--product-background-drift, 0px));
+}
+.product-visual {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 30rem);
+  height: clamp(16rem, 48svh, 29rem);
+  margin: 0 auto;
+  translate: 0 calc(var(--product-intro-lift, 0px) + var(--product-valve-lift, 0px));
+}
+.product-model {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: block;
+  width: calc(100% * var(--product-display-scale, 1.8));
+  height: calc(100% * var(--product-display-scale, 1.8));
+  translate: -50% -50%;
+  animation: product-float 4.5s ease-in-out infinite;
+  rotate: var(--product-model-roll, 0deg);
+  filter: brightness(1.075) url(#product-water-reflection);
+}
+.product-water-reflection { flood-opacity: .18 }
 .product-model img { width: 100%; height: 100%; object-fit: contain }
 .product-model.is-intro-pending { opacity: 0; animation: none }
-.product-copy { max-width: 34rem; margin-inline: auto; text-align: center }
+.product-copy { max-width: 34rem; margin-inline: auto; text-align: center; visibility: hidden }
+.product-stage.is-scroll-led .product-copy {
+  opacity: var(--product-copy-opacity, 1);
+  transform: translateY(var(--product-copy-drop, 0px));
+}
+.product-cap-copy, .product-shape-copy {
+  max-width: min(24rem, 75%);
+}
+.product-cap-copy { margin-inline-start: var(--product-copy-side-gap) }
+.product-shape-copy {
+  margin-inline: auto var(--product-copy-side-gap);
+  text-align: end;
+}
+.product-cap-copy h3, .product-shape-copy h3 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
+.product-stage.is-scroll-led :is(.product-cap-copy, .product-shape-copy) {
+  visibility: hidden;
+  position: absolute;
+  z-index: 2;
+  inset-block-start: clamp(4.5rem, 11svh, 7rem);
+  pointer-events: none;
+}
+.product-stage.is-scroll-led .product-cap-copy { inset-inline-start: 0 }
+.product-stage.is-scroll-led .product-shape-copy { inset-inline-end: 0 }
+.product-stage.is-scroll-led.is-cap-revealed .product-cap-copy {
+  visibility: visible;
+  opacity: var(--product-cap-opacity, 0);
+  transform: translateY(var(--product-cap-offset, -1rem));
+}
+.product-stage.is-scroll-led.is-shape-revealed .product-shape-copy {
+  visibility: visible;
+  opacity: var(--product-shape-opacity, 0);
+  transform: translateY(var(--product-shape-offset, -1rem));
+}
+.product-valve-copy { margin-inline: auto; text-align: center }
+.product-valve-copy h3 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
+.product-stage.is-scroll-led .product-valve-copy {
+  visibility: hidden;
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: var(--product-valve-top, 100%);
+  z-index: 2;
+  pointer-events: none;
+}
+.product-stage.is-scroll-led.is-valve-revealed .product-valve-copy {
+  visibility: visible;
+  opacity: var(--product-valve-opacity, 0);
+  transform: translateY(var(--product-valve-offset, 0px));
+}
+@media (min-width: 64rem) {
+  .product-copy h2, .product-cap-copy h3, .product-shape-copy h3, .product-valve-copy h3 { font-size: clamp(1.4rem, 2.8vw, 2.5rem) }
+}
 @keyframes product-float {
   0%, 100% { transform: translateY(0) }
   25% { transform: translateY(-5px) }
   75% { transform: translateY(5px) }
 }
 @media (prefers-reduced-motion: reduce) {
+  .product-view::after { display: none }
+  .product-stage { position: static; min-height: auto }
   .product-model { animation: none }
 }
 .why { margin-top: 3rem }
@@ -259,6 +372,7 @@ footer { padding-block: 1.5rem }
          autoplay muted playsinline preload="auto" aria-label="튜브를 타고 물 위에 떠 있는 물방울 마스코트"></video>
   <video class="hero-mascot" src="mascot-water-v2.mp4?v=eyes-closed" width="864" height="496"
          autoplay muted playsinline preload="auto" aria-hidden="true"></video>
+  <canvas class="hero-wake-face" width="1000" height="1000" aria-hidden="true" hidden></canvas>
 </div>
 <div class="wrap hero-stage">
 <div class="hero-prop" tabindex="0" role="group" aria-label="로션총 크기 조절" aria-keyshortcuts="ArrowUp ArrowDown Home End">
@@ -301,6 +415,21 @@ footer { padding-block: 1.5rem }
 </section>
 <section id="product" aria-labelledby="product-title" tabindex="-1">
 <div class="wrap">
+<div class="product-view">
+<div class="product-stage">
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <filter id="product-water-reflection" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+      <feFlood class="product-water-reflection" x="-.1" y=".58" width="1.2" height=".6" flood-color="#65b7ff" result="water-tint"/>
+      <feGaussianBlur in="water-tint" x="0" y="0" width="1" height="1" stdDeviation=".13" result="soft-tint"/>
+      <feComposite in="soft-tint" in2="SourceAlpha" operator="in" result="surface-tint"/>
+      <feBlend in="SourceGraphic" in2="surface-tint" mode="screen" result="lit-product"/>
+      <feComposite in="lit-product" in2="SourceAlpha" operator="in"/>
+    </filter>
+  </defs>
+</svg>
+<div class="product-background-window" aria-hidden="true"></div>
+<div class="product-copy" aria-hidden="true"><h2 id="product-title">ALL-IN-ONE<br>MOISTURE LOTION</h2><p>등교 준비로 바쁜 아침, 매일 반복하는 스킨케어의 번거로움을 줄이고 필요한 케어를 한 번에.</p></div>
 <figure class="product-visual">
   <model-viewer class="product-model" src="NOCAP_product_current.glb" environment-image="NOCAP_studio.hdr" tone-mapping="agx" exposure="1.569" poster="nocap-product.webp"
                 alt="NOCAP 올인원 모이스처 로션 제품의 3D 모델" camera-orbit="0deg 83deg auto"
@@ -308,7 +437,11 @@ footer { padding-block: 1.5rem }
     <img slot="poster" src="nocap-product.webp" alt="NOCAP 올인원 모이스처 로션" loading="lazy">
   </model-viewer>
 </figure>
-<div class="product-copy"><p class="label">NOCAP</p><h2 id="product-title">ALL-IN-ONE<br>MOISTURE LOTION</h2><p>등교 준비로 바쁜 아침, 매일 반복하는 스킨케어의 번거로움을 줄이고 필요한 케어를 한 번에.</p></div>
+<div class="product-cap-copy"><h3>원터치</h3><p>가볍게 눌러--</p></div>
+<div class="product-shape-copy"><h3>제품 형태(미정)</h3><p>제품의 형태를 시각적으로 보여줍니다(미정)</p></div>
+<div class="product-valve-copy"><h3>십자형 밸브(미정)</h3><p>설명(미정)</p></div>
+</div>
+</div>
 <div class="why">
 <h3>바쁜 아침에 이 로션이 필요한 이유</h3>
 <dl class="reasons">
@@ -416,8 +549,137 @@ footer { padding-block: 1.5rem }
   const aimPoint = prop.querySelector('.hero-aim-point');
   const lens = prop.querySelector('.hero-lens');
   const lensContext = lens.getContext('2d');
+  const wakeFace = viewport.querySelector('.hero-wake-face');
+  const wakeContext = wakeFace.getContext('2d');
+
+  const wakeSample = document.createElement('canvas');
+  wakeSample.width = 190;
+  wakeSample.height = 160;
+  const wakeSampleContext = wakeSample.getContext('2d', { willReadFrequently: true });
+
+  let wakeEyePositions = new WeakMap();
+
+  function wakeFaceFeatures(clip) {
+    const left = 430;
+    const top = 400;
+    const { width, height } = wakeSample;
+    const vx = clip.videoWidth / 1000;
+    const vy = clip.videoHeight / 1000;
+    wakeSampleContext.drawImage(clip, left * vx, top * vy, width * vx, height * vy, 0, 0, width, height);
+    const { data } = wakeSampleContext.getImageData(0, 0, width, height);
+    const pixel = (x, y) => ((y - top) * width + x - left) * 4;
+    const darkness = (x, y) => {
+      const i = pixel(x, y);
+      return Math.max(0, 105 - (data[i] + data[i + 1] + data[i + 2]) / 3);
+    };
+    const previous = wakeEyePositions.get(clip);
+    const eyes = [[475, 512, 501, 485], [537, 573, 550, 465]].map(([minX, maxX, fallbackX, fallbackY], index) => {
+      const prior = previous?.[index] ?? { x: fallbackX, y: fallbackY };
+      let seedX = Math.round(prior.x);
+      let seedY = Math.round(prior.y);
+      let best = 0;
+      for (let y = fallbackY - 34; y <= fallbackY + 22; y++) {
+        for (let x = minX; x < maxX; x++) {
+          const distance = (x - prior.x) ** 2 + (y - prior.y) ** 2;
+          const score = darkness(x, y) / (1 + distance / 900);
+          if (score <= best) continue;
+          best = score;
+          seedX = x;
+          seedY = y;
+        }
+      }
+
+      let sumX = 0;
+      let sumY = 0;
+      let total = 0;
+      for (let y = seedY - 10; y <= seedY + 10; y++) {
+        for (let x = Math.max(minX, seedX - 12); x < Math.min(maxX, seedX + 13); x++) {
+          const weight = darkness(x, y);
+          sumX += weight * x;
+          sumY += weight * y;
+          total += weight;
+        }
+      }
+      const x = total ? sumX / total : prior.x;
+      const y = total ? sumY / total : prior.y;
+      const sample = pixel(Math.round(x), Math.round(y) - 13);
+      return { x, y, color: [...data.slice(sample, sample + 3)] };
+    });
+    wakeEyePositions.set(clip, eyes);
+    return eyes;
+  }
+
+  function visibleWakeEyes() {
+    const outgoing = wakeFaceFeatures(playingMascot);
+    if (!mascotSwitching || nextMascot.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return outgoing;
+    const mix = Number(getComputedStyle(nextMascot).opacity);
+    if (!mix) return outgoing;
+    const incoming = wakeFaceFeatures(nextMascot);
+    return outgoing.map((eye, index) => {
+      const next = incoming[index];
+      return {
+        x: eye.x + (next.x - eye.x) * mix,
+        y: eye.y + (next.y - eye.y) * mix,
+        color: eye.color.map((value, channel) => Math.round(value + (next.color[channel] - value) * mix)),
+        featherX: Math.abs(next.x - eye.x) * Math.min(mix, 1 - mix),
+        featherY: Math.abs(next.y - eye.y) * Math.min(mix, 1 - mix)
+      };
+    });
+  }
+
+  function drawWakeFace(progress) {
+    if (!wakeContext || !wakeSampleContext || playingMascot.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+    const frame = mascot.getBoundingClientRect();
+    const scale = Math.max(frame.width / mascot.videoWidth, frame.height / mascot.videoHeight);
+    wakeFace.style.width = (mascot.videoWidth * scale) + 'px';
+    wakeFace.style.height = (mascot.videoHeight * scale) + 'px';
+    wakeContext.clearRect(0, 0, wakeFace.width, wakeFace.height);
+
+    const features = visibleWakeEyes();
+    for (const { x, y, color, featherX = 0, featherY = 0 } of features) {
+      wakeContext.save();
+      wakeContext.translate(x, y);
+      wakeContext.scale(1 + featherX / 18, 1.48 + featherY / 18);
+      const patch = wakeContext.createRadialGradient(0, 0, 10, 0, 0, 18);
+      patch.addColorStop(0, 'rgb(' + color.join(' ') + ')');
+      patch.addColorStop(1, 'rgb(' + color.join(' ') + ' / 0)');
+      wakeContext.fillStyle = patch;
+      wakeContext.fillRect(-18, -18, 36, 36);
+      wakeContext.restore();
+    }
+
+    const startle = Math.sin(Math.PI * progress) * (1 - progress);
+    wakeContext.fillStyle = '#202e42';
+    for (const { x, y } of features) {
+      wakeContext.beginPath();
+      wakeContext.ellipse(x, y, 3.1, 2 + 4.8 * progress + 4 * startle, -.2, 0, 2 * Math.PI);
+      wakeContext.fill();
+    }
+  }
+
+  let wakeFaceFrame = 0;
+
+  function playWakeFace() {
+    const start = performance.now();
+    wakeEyePositions = new WeakMap();
+    wakeFace.hidden = false;
+    function animate(now) {
+      const progress = reducedMotion.matches ? 1 : Math.min(1, (now - start) / 200);
+      drawWakeFace(progress);
+      wakeFaceFrame = requestAnimationFrame(animate);
+    }
+    animate(start);
+  }
+
+  function stopWakeFace() {
+    cancelAnimationFrame(wakeFaceFrame);
+    wakeFace.hidden = true;
+  }
+
+  const lensHoverMagnification = 1.25;
   let lensMagnification = 1;
-  let lensTarget = 1;
+  let lensTarget = lensHoverMagnification;
+  let lensHovering = false;
   let lensFrame = 0;
   let previousLensTime = 0;
   let lensInView = false;
@@ -447,25 +709,40 @@ footer { padding-block: 1.5rem }
         lensContext.drawImage(nextMascot, x, y, width * xScale, height * yScale);
         lensContext.globalAlpha = 1;
       }
+      if (!wakeFace.hidden) lensContext.drawImage(wakeFace, x, y, width * xScale, height * yScale);
     }
 
-    lensFrame = lensInView ? requestAnimationFrame(drawLens) : 0;
+    lensFrame = lensInView && lensHovering ? requestAnimationFrame(drawLens) : 0;
   }
 
   function queueLensDraw() {
-    if (!lensContext || !lensInView || lensTarget === 1 || lensFrame) return;
+    if (!lensContext || !lensInView || !lensHovering || lensFrame) return;
     lens.hidden = false;
     previousLensTime = 0;
     lensFrame = requestAnimationFrame(drawLens);
   }
 
+  function stopLensDraw() {
+    cancelAnimationFrame(lensFrame);
+    lensFrame = 0;
+    lensMagnification = 1;
+    lens.hidden = true;
+  }
+
   const lensObserver = new IntersectionObserver(([entry]) => {
     lensInView = entry.isIntersecting;
-    queueLensDraw();
+    if (lensInView) queueLensDraw();
+    else stopLensDraw();
   });
   lensObserver.observe(viewport);
   const product = document.querySelector('#product');
   const productModel = product.querySelector('.product-model');
+  const productVisual = product.querySelector('.product-visual');
+  const productCopy = product.querySelector('.product-copy');
+  const productView = product.querySelector('.product-view');
+  const productStage = product.querySelector('.product-stage');
+  const sections = [...product.parentElement.querySelectorAll(':scope > section')];
+  let currentSection = 0;
   const lightOverlay = document.querySelector('.hero-light-overlay');
   const lightSpread = lightOverlay.querySelector('.hero-light-spread');
   const faceLight = viewport.querySelector('.hero-face-light');
@@ -485,8 +762,20 @@ footer { padding-block: 1.5rem }
   let orbitFrame = 0;
   let previousOrbitTime = 0;
 
+  function productViewProgress() {
+    if (reducedMotion.matches) return 0;
+    // Measure scroll in units of the first product transition.
+    const phases = Number(getComputedStyle(productView).getPropertyValue('--product-scroll-phases')) || 1;
+    const travel = (productView.offsetHeight - productStage.offsetHeight) / phases;
+    if (travel <= 0) return 0;
+    return Math.max(0, -productView.getBoundingClientRect().top / travel);
+  }
+
   function setProductOrbit(yaw, pitch = 0) {
-    productModel.setAttribute('camera-orbit', `${yaw}deg ${83 + pitch}deg auto`);
+    const overviewPitch = 83 - productRevealBlend * (71 - 64 * productShapeBlend);
+    const cameraPitch = overviewPitch + (168 - overviewPitch) * productValveBlend + pitch * (1 - 0.75 * productValveBlend);
+    const cameraYaw = yaw + (productShapeSpin - 48) * productShapeBlend * productRevealBlend * (1 - productValveBlend);
+    productModel.setAttribute('camera-orbit', `${cameraYaw}deg ${cameraPitch}deg auto`);
     productModel.jumpCameraToGoal();
   }
 
@@ -583,6 +872,185 @@ footer { padding-block: 1.5rem }
 
   product.addEventListener('pointerleave', returnProductToFront);
 
+  function advanceSections() {
+    const destination = sections.findIndex(section => '#' + section.id === location.hash);
+    const atPageEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+    let nextSection = currentSection;
+    while (nextSection + 1 < sections.length) {
+      const nextTop = sections[nextSection + 1].getBoundingClientRect().top;
+      if (nextSection >= destination && nextTop > 1 && (!atPageEnd || nextTop >= window.innerHeight)) break;
+      nextSection++;
+    }
+    if (nextSection === currentSection) return;
+
+    const next = sections[nextSection];
+    const previousTop = next.getBoundingClientRect().top;
+    while (currentSection < nextSection) sections[currentSection++].hidden = true;
+    const currentTop = next.getBoundingClientRect().top;
+    const targetTop = destination === nextSection ? 0 : Math.min(previousTop, 0);
+    window.scrollBy({ top: currentTop - targetTop, behavior: 'instant' });
+  }
+
+  let productRevealBlend = 0;
+  let productShapeBlend = 0;
+  let productShapeSpin = 0;
+  let productValveBlend = 0;
+  const productValveCopy = product.querySelector('.product-valve-copy');
+  const productDetailCopies = [
+    { name: 'cap', element: product.querySelector('.product-cap-copy'), start: 1.55, travel: 0.85, progress: 0, target: 0, drop: 0, end: 0 },
+    { name: 'shape', element: product.querySelector('.product-shape-copy'), start: 3.1, travel: 0.85, progress: 0, target: 0, drop: 0, end: 0 }
+  ];
+  let productShapeVisited = false;
+  let productRevealProgress = 0;
+  let productRevealTarget = 0;
+  let productRevealFrame = 0;
+  let previousRevealTime = 0;
+  let previousProductScroll = 0;
+  let productCopyScrollDrop = 0;
+  let productCopyTravel = 0;
+
+  function renderProductDetail(detail, entrance) {
+    const exit = detail.progress ** 2 * (3 - 2 * detail.progress);
+    const opacity = entrance * (1 - exit);
+    const drop = detail.drop + (detail.end - detail.drop) * exit - (1 - entrance) * 20;
+    productStage.classList.toggle('is-' + detail.name + '-revealed', opacity > 0);
+    productStage.style.setProperty('--product-' + detail.name + '-opacity', opacity);
+    productStage.style.setProperty('--product-' + detail.name + '-offset', drop + 'px');
+  }
+
+  function updateProductDetail(detail, viewProgress) {
+    const modelBottom = productVisual.offsetTop + productVisual.offsetHeight;
+    detail.end = Math.max(0, modelBottom - detail.element.offsetTop);
+    const midpoint = Math.max(0, detail.end - (productVisual.offsetHeight + detail.element.offsetHeight) / 2);
+    const progress = Math.max(0, Math.min(1, (viewProgress - detail.start) / detail.travel));
+    const drop = detail.end * progress ** 2 * (3 - 2 * progress);
+    detail.drop = Math.min(drop, midpoint);
+    detail.target = progress > 0 && drop >= midpoint ? 1 : 0;
+  }
+
+  function productRevealIsMoving() {
+    return productRevealProgress !== productRevealTarget ||
+      productDetailCopies.some(detail => detail.progress !== detail.target);
+  }
+
+  function productShapeIsSpinning() {
+    const [cap, shape] = productDetailCopies;
+    return productIntroFinished && !transitionRunning &&
+      productRevealBlend === 1 && cap.progress === 1 && cap.target === 1 && shape.progress < 1;
+  }
+
+  function renderProductReveal() {
+    const progress = productRevealProgress;
+    productRevealBlend = progress * progress * (3 - 2 * progress);
+    const drop = productCopyScrollDrop + (productCopyTravel - productCopyScrollDrop) * productRevealBlend;
+    productStage.style.setProperty('--product-copy-drop', drop + 'px');
+    productStage.style.setProperty('--product-copy-opacity', 1 - productRevealBlend);
+    const introWeight = 1 - productRevealBlend;
+    const modelCenter = productVisual.offsetTop + productVisual.offsetHeight / 2;
+    const introLift = (productStage.clientHeight / 2 - modelCenter) * introWeight;
+    productStage.style.setProperty('--product-display-scale', 1 + 0.8 * introWeight);
+    productStage.style.setProperty('--product-intro-lift', introLift + 'px');
+    const [cap, shape] = productDetailCopies;
+    productShapeBlend = cap.progress ** 2 * (3 - 2 * cap.progress);
+    renderProductDetail(cap, Math.max(0, (productRevealBlend - 0.35) / 0.65));
+    renderProductDetail(shape, Math.max(0, (productShapeBlend - 0.45) / 0.55) * productRevealBlend);
+    productValveBlend = shape.progress ** 2 * (3 - 2 * shape.progress) * productShapeBlend * productRevealBlend;
+    const backgroundStep = productRevealBlend * (1 + productShapeBlend) + productValveBlend;
+    productStage.style.setProperty('--product-background-drift', (6 * backgroundStep) + 'px');
+    const valveOpacity = Math.max(0, (productValveBlend - 0.45) / 0.55);
+    const modelBottom = productVisual.offsetTop + productVisual.offsetHeight * 0.88;
+    const gap = 12;
+    const viewportLift = modelBottom + productValveCopy.offsetHeight + gap * 2 - productStage.clientHeight;
+    const angleLift = productVisual.offsetHeight * 0.095;
+    const lift = (Math.max(angleLift, viewportLift) + 320) * productValveBlend;
+    productStage.classList.toggle('is-valve-revealed', valveOpacity > 0);
+    productStage.style.setProperty('--product-valve-lift', -lift + 'px');
+    productStage.style.setProperty('--product-valve-top', (modelBottom - lift + gap) + 'px');
+    productStage.style.setProperty('--product-valve-opacity', valveOpacity);
+    productStage.style.setProperty('--product-valve-offset', (12 * (1 - valveOpacity)) + 'px');
+    productStage.style.setProperty('--product-model-roll', (-5 * productShapeBlend * productRevealBlend * (1 - productValveBlend)) + 'deg');
+    if (productIntroFinished && !transitionRunning && !orbitFrame) {
+      setProductOrbit(productOrbit.yaw, productOrbit.pitch);
+    }
+  }
+
+  function animateProductReveal(now) {
+    const elapsed = Math.min(now - previousRevealTime, 64);
+    const step = elapsed / 850;
+    const revealMoving = productRevealIsMoving();
+    if (productShapeIsSpinning()) {
+      productShapeSpin -= elapsed * 0.06;
+      if (productShapeSpin < -180) productShapeSpin += 360;
+    }
+    previousRevealTime = now;
+    productRevealProgress = productRevealTarget
+      ? Math.min(1, productRevealProgress + step)
+      : Math.max(0, productRevealProgress - step);
+    for (const detail of productDetailCopies) {
+      detail.progress = detail.target ? Math.min(1, detail.progress + step) : Math.max(0, detail.progress - step);
+    }
+    if (revealMoving) {
+      if (productDetailCopies[0].progress === 0) productShapeSpin = 0;
+      renderProductReveal();
+    } else if (!orbitFrame) {
+      setProductOrbit(productOrbit.yaw, productOrbit.pitch);
+    }
+    productRevealFrame = productRevealIsMoving() || productShapeIsSpinning()
+      ? requestAnimationFrame(animateProductReveal) : 0;
+  }
+
+  function updateProductView() {
+    const motionEnabled = !reducedMotion.matches;
+    productStage.classList.toggle('is-scroll-led', motionEnabled);
+    if (!motionEnabled || product.hidden) {
+      cancelAnimationFrame(productRevealFrame);
+      productRevealFrame = productRevealProgress = productRevealTarget = 0;
+      productCopyScrollDrop = productShapeBlend = productShapeSpin = 0;
+      productShapeVisited = false;
+      for (const detail of productDetailCopies) detail.progress = detail.target = detail.drop = 0;
+      renderProductReveal();
+      return;
+    }
+
+    const viewProgress = productViewProgress();
+    for (const detail of productDetailCopies) updateProductDetail(detail, viewProgress);
+    if (viewProgress > productDetailCopies[0].start) productShapeVisited = true;
+    else if (viewProgress < 1) productShapeVisited = false;
+    const progress = Math.min(1, viewProgress);
+    const drift = progress * progress * (3 - 2 * progress);
+    productCopyTravel = productVisual.offsetTop + productVisual.offsetHeight - productCopy.offsetTop;
+    const midpoint = Math.max(0, productCopyTravel - (productVisual.offsetHeight + productCopy.offsetHeight) / 2);
+    const drop = drift * productCopyTravel;
+    productCopyScrollDrop = Math.min(drop, midpoint);
+    const scroll = window.scrollY;
+    if (productShapeVisited) productRevealTarget = 1;
+    else if (scroll < previousProductScroll || progress === 0 || drop < midpoint) productRevealTarget = 0;
+    else if (scroll > previousProductScroll) productRevealTarget = 1;
+    previousProductScroll = scroll;
+
+    renderProductReveal();
+    if (productRevealFrame || (!productRevealIsMoving() && !productShapeIsSpinning())) return;
+    previousRevealTime = performance.now();
+    productRevealFrame = requestAnimationFrame(animateProductReveal);
+  }
+
+  window.addEventListener('scroll', advanceSections, { passive: true });
+  window.addEventListener('hashchange', advanceSections);
+
+  document.querySelector('.site-logo').addEventListener('click', event => {
+    if (currentSection === 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    history.scrollRestoration = 'manual';
+    history.replaceState(history.state, '', '#top');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    location.reload();
+  });
+  advanceSections();
+  window.addEventListener('scroll', updateProductView, { passive: true });
+  window.addEventListener('resize', updateProductView);
+  reducedMotion.addEventListener('change', updateProductView);
+  updateProductView();
+
   function startProductIntro() {
     if (!productIntroRequested || productIntroStarted || !productModel.loaded) return;
     productIntroStarted = true;
@@ -609,6 +1077,7 @@ footer { padding-block: 1.5rem }
         productModel.classList.remove('is-intro-pending');
         fadeIn.cancel();
         productIntroFinished = true;
+        updateProductView();
       }
     }
 
@@ -655,7 +1124,7 @@ footer { padding-block: 1.5rem }
     facePose.setAttribute('transform', `translate(${x + (nextX - x) * blend} ${y + (nextY - y) * blend})`);
   }
 
-  viewport.addEventListener('click', async () => {
+  viewport.addEventListener('click', async event => {
     if (!sceneReady || transitionRunning || !isAimedAtMascot()) return;
 
     const aim = aimPoint.getBoundingClientRect();
@@ -675,10 +1144,15 @@ footer { padding-block: 1.5rem }
     }
 
     transitionRunning = true;
+    if (event.pointerType === 'mouse') {
+      lensHovering = true;
+      queueLensDraw();
+    }
     document.documentElement.classList.add('is-hero-transitioning');
     sizeLightOverlay();
     window.addEventListener('resize', sizeLightOverlay);
     lightOverlay.classList.add('is-playing');
+    playWakeFace();
     const reduceMotion = reducedMotion.matches;
     let faceTrackingFrame = 0;
     if (!reduceMotion) {
@@ -736,6 +1210,7 @@ footer { padding-block: 1.5rem }
       faceLight.classList.remove('is-playing');
       faceLight.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
       lightOverlay.classList.remove('is-playing');
+      stopWakeFace();
       lightOverlay.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
       lightOverlay.style.removeProperty('background-color');
       window.removeEventListener('resize', sizeLightOverlay);
@@ -758,6 +1233,7 @@ footer { padding-block: 1.5rem }
     hero.style.setProperty('--stage-visibility', stageOpacity > 0 ? 'visible' : 'hidden');
     intro.style.visibility = passage === 1 ? 'hidden' : '';
     sceneReady = progress >= 1;
+    hero.classList.toggle('is-scene-ready', sceneReady);
     if (wheelProgress === 1 && heroTop >= 0) {
       hero.classList.add('is-wheel-intro-complete');
     }
@@ -786,8 +1262,19 @@ footer { padding-block: 1.5rem }
     requestAnimationFrame(advance);
   }
 
+  const introTitles = [...intro.querySelectorAll('.label, h1')];
+  function startHeroAfterTypography() {
+    if (hero.hidden || sceneReady || introPlaying) return;
+    if (reducedMotion.matches || introTitles.every(title => title.dataset.assemblyComplete === 'true')) {
+      playWheelIntro();
+    }
+  }
+
+  intro.addEventListener('textassemblycomplete', startHeroAfterTypography);
+  reducedMotion.addEventListener('change', startHeroAfterTypography);
   hero.classList.add('has-scroll-intro');
   updateIntro();
+  startHeroAfterTypography();
   window.addEventListener('scroll', queueIntroUpdate, { passive: true });
   window.addEventListener('resize', queueIntroUpdate);
 
@@ -854,6 +1341,8 @@ footer { padding-block: 1.5rem }
     prop.classList.remove('is-returning');
     lastPropPointer = { x: event.clientX, y: event.clientY };
     positionProp(lastPropPointer);
+    lensHovering = true;
+    queueLensDraw();
   });
 
   prop.addEventListener('keydown', event => {
@@ -893,7 +1382,8 @@ footer { padding-block: 1.5rem }
     mascotZoomDirection = direction;
     mascotZoomTravel = Math.min(600, mascotZoomTravel + Math.abs(delta));
     const maxMagnification = direction < 0 ? 2 : 1.3;
-    lensTarget = 1 + (maxMagnification - 1) * mascotZoomTravel / 600;
+    lensTarget = lensHoverMagnification + (maxMagnification - lensHoverMagnification) * mascotZoomTravel / 600;
+    lensHovering = true;
     queueLensDraw();
     propAngle += delta * 0.1;
     prop.style.setProperty('--prop-spin', `${propAngle}deg`);
@@ -905,7 +1395,9 @@ footer { padding-block: 1.5rem }
   }, { passive: false });
 
   viewport.addEventListener('pointerleave', (event) => {
-    if (event.pointerType !== 'mouse') return;
+    if (transitionRunning || event.pointerType !== 'mouse') return;
+    lensHovering = false;
+    stopLensDraw();
     lastPropPointer = undefined;
     prop.classList.add('is-returning');
     prop.style.removeProperty('--tilt-x');
