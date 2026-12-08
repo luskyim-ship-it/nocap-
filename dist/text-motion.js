@@ -59,8 +59,10 @@
     }
     if (!letters.length) return;
 
-    state.float = wrapper.animate(floatFrames, { duration: 4500, iterations: Infinity });
-    syncFloat(state);
+    if (!element.closest('#product')) {
+      state.float = wrapper.animate(floatFrames, { duration: 4500, iterations: Infinity });
+      syncFloat(state);
+    }
     state.assembly = letters.map((letter, index) => {
       const x = (Math.random() * 2 - 1) * 90;
       const y = (Math.random() * 2 - 1) * 5;

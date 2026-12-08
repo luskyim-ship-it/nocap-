@@ -267,7 +267,31 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   width: min(100%, 30rem);
   height: clamp(16rem, 48svh, 29rem);
   margin: 0 auto;
-  translate: 0 calc(var(--product-intro-lift, 0px) + var(--product-valve-lift, 0px));
+  translate: calc(var(--product-intro-shift, 0px) + var(--product-shape-shift, 0px)) calc(var(--product-intro-lift, 0px) + var(--product-valve-lift, 0px));
+}
+.product-cap-note {
+  --product-note-edge: calc(min(50cqw - 1rem, 36rem) - var(--product-copy-side-gap));
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 100%;
+  inset-inline-start: calc(50% + min(5rem, 15vw));
+  width: min(13rem, 42vw);
+  font-size: clamp(.7rem, 1.5vw, .8rem);
+  line-height: 1.45;
+  visibility: hidden;
+  pointer-events: none;
+}
+.product-cap-note::before {
+  content: '';
+  position: absolute;
+  inset-block-start: .55em;
+  inset-inline-end: calc(100% + .35rem);
+  width: clamp(.65rem, 2vw, 1.25rem);
+  border-block-start: 1px solid currentColor;
+}
+.product-stage.is-scroll-led.is-cap-note-visible figcaption.product-cap-note {
+  visibility: visible;
+  opacity: var(--product-cap-note-opacity);
 }
 .product-model {
   position: absolute;
@@ -283,7 +307,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 .product-water-reflection { flood-opacity: .18 }
 .product-model img { width: 100%; height: 100%; object-fit: contain }
 .product-model.is-intro-pending { opacity: 0; animation: none }
-.product-copy { max-width: 34rem; margin-inline: auto; text-align: center; visibility: hidden }
+.product-copy { max-width: 34rem; margin-inline: auto; text-align: center }
 .product-stage.is-scroll-led .product-copy {
   opacity: var(--product-copy-opacity, 1);
   transform: translateY(var(--product-copy-drop, 0px));
@@ -322,7 +346,6 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   visibility: hidden;
   position: absolute;
   inset-inline: 0;
-  inset-block-start: var(--product-valve-top, 100%);
   z-index: 2;
   pointer-events: none;
 }
@@ -344,6 +367,74 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   .product-stage { position: static; min-height: auto }
   .product-model { animation: none }
 }
+
+/* Place the introduction around the product without moving the model. */
+.product-copy {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+.product-stage.is-scroll-led .product-copy {
+  inline-size: 100%;
+  max-inline-size: none;
+  padding-inline: var(--product-copy-side-gap);
+}
+.product-stage.is-scroll-led .product-copy h2,
+.product-stage.is-scroll-led .product-copy p {
+  max-inline-size: min(44%, 30rem);
+}
+.product-stage.is-scroll-led .product-copy h2 { text-align: left }
+.product-stage.is-scroll-led .product-copy p { margin-inline-start: 0; text-align: left }
+.product-copy p + p { margin-block-start: 1lh }
+.product-stage.is-scroll-led .product-intro-description {
+  translate: 0 var(--product-intro-description-shift, 0px);
+}
+.product-stage.is-scroll-led :is(.product-cap-copy, .product-shape-copy, .product-valve-copy) {
+  inset-block-start: var(--product-heading-top, calc(clamp(4.5rem, 11svh, 7rem) + 24px));
+}
+.product-stage.is-scroll-led :is(.product-cap-copy, .product-shape-copy, .product-valve-copy) h3 {
+  min-block-size: 2lh;
+}
+.product-tap-note {
+  inset-block-start: 50%;
+  inset-inline: calc(50% + var(--product-tap-note-offset) + 2rem) auto;
+  inline-size: max-content;
+  text-align: right;
+  translate: 0 -50%;
+}
+.product-tap-note::before {
+  inset-block-start: 50%;
+  width: 1.65rem;
+}
+.product-cap-note:not(.product-tap-note):not(.product-valve-note) {
+  inset-inline: calc(50% + min(7rem, 18cqw) + min(3rem, 5cqw)) auto;
+  text-align: left;
+  inline-size: min(13rem, 17cqw);
+}
+.product-cap-note:not(.product-tap-note):not(.product-valve-note)::before {
+  inset-inline: auto calc(100% + .35rem);
+  width: min(3.5rem, 5cqw);
+}
+.product-valve-note {
+  inset-block-start: 99%;
+  inset-inline: calc(50% - var(--product-note-edge)) auto;
+  text-align: left;
+  inline-size: max-content;
+}
+.product-valve-note::before { inset-inline: calc(100% + .35rem) auto }
+.product-stage.is-scroll-led .product-valve-copy {
+  inset-block-start: var(--product-valve-text-top, 100%);
+  padding-inline: var(--product-copy-side-gap);
+}
+.product-stage.is-scroll-led.is-tap-note-visible .product-tap-note {
+  visibility: visible;
+  opacity: var(--product-tap-note-opacity);
+}
+.product-stage.is-scroll-led.is-valve-revealed .product-valve-note {
+  visibility: visible;
+  opacity: var(--product-valve-opacity);
+}
+
 .why { margin-top: 3rem }
 .reasons { display: grid; grid-template-columns: repeat(2,1fr); gap: 1px; border: 1px solid #ccc; background: #ccc; margin-top: 1rem }
 .reasons div { background: #fff; padding: clamp(.9rem, 2.5vw, 1.6rem) }
@@ -429,17 +520,20 @@ footer { padding-block: 1.5rem }
   </defs>
 </svg>
 <div class="product-background-window" aria-hidden="true"></div>
-<div class="product-copy" aria-hidden="true"><h2 id="product-title">ALL-IN-ONE<br>MOISTURE LOTION</h2><p>등교 준비로 바쁜 아침, 매일 반복하는 스킨케어의 번거로움을 줄이고 필요한 케어를 한 번에.</p></div>
+<div class="product-copy"><h2 id="product-title">아침은 짧으니까.</h2><div class="product-intro-description"><p>조금이라도 더 여유롭고 싶은 아침.</p><p>복잡한 스킨케어 대신, NOCAP과 함께 간편하고 상쾌한 하루를 시작해요.</p></div></div>
 <figure class="product-visual">
   <model-viewer class="product-model" src="NOCAP_product_current.glb" environment-image="NOCAP_studio.hdr" tone-mapping="agx" exposure="1.569" poster="nocap-product.webp"
                 alt="NOCAP 올인원 모이스처 로션 제품의 3D 모델" camera-orbit="0deg 83deg auto"
                 interaction-prompt="none" loading="eager">
     <img slot="poster" src="nocap-product.webp" alt="NOCAP 올인원 모이스처 로션" loading="lazy">
   </model-viewer>
+  <span class="product-cap-note product-tap-note">원터치 캡</span>
+  <span class="product-cap-note product-valve-note">십자형 밸브</span>
+  <figcaption class="product-cap-note">아래를 향해 있는 입구.<br>뒤집을 필요 없이 바로 사용할 수 있어요.</figcaption>
 </figure>
-<div class="product-cap-copy"><h3>원터치</h3><p>가볍게 눌러--</p></div>
-<div class="product-shape-copy"><h3>제품 형태(미정)</h3><p>제품의 형태를 시각적으로 보여줍니다(미정)</p></div>
-<div class="product-valve-copy"><h3>십자형 밸브(미정)</h3><p>설명(미정)</p></div>
+<div class="product-cap-copy"><h3>가볍게 한 번, 톡.</h3><p>열고 닫는 번거로움 없이.<br>매일 반복하던 불필요한 과정은 덜어냈어요.</p></div>
+<div class="product-shape-copy"><h3>이름처럼 심플한 실루엣.</h3><p>부드러운 곡선과 군더더기 없는 형태.<br>매일 사용하는 순간을 생각하며 디자인 했어요.</p></div>
+<div class="product-valve-copy"><h3>뚜껑이 필요 없는 이유.</h3><p>누르는 힘만큼 로션을 덜어내는 십자형 밸브.<br>더 간편한 사용을 위해 작은 부분까지 섬세하게 설계했어요.</p></div>
 </div>
 </div>
 <div class="why">
@@ -739,6 +833,8 @@ footer { padding-block: 1.5rem }
   const productModel = product.querySelector('.product-model');
   const productVisual = product.querySelector('.product-visual');
   const productCopy = product.querySelector('.product-copy');
+  const productIntroDescription = productCopy.querySelector('.product-intro-description');
+  const productIntroHeading = productCopy.querySelector('h2');
   const productView = product.querySelector('.product-view');
   const productStage = product.querySelector('.product-stage');
   const sections = [...product.parentElement.querySelectorAll(':scope > section')];
@@ -948,13 +1044,32 @@ footer { padding-block: 1.5rem }
     const introWeight = 1 - productRevealBlend;
     const modelCenter = productVisual.offsetTop + productVisual.offsetHeight / 2;
     const introLift = (productStage.clientHeight / 2 - modelCenter) * introWeight;
-    productStage.style.setProperty('--product-display-scale', 1 + 0.8 * introWeight);
     productStage.style.setProperty('--product-intro-lift', introLift + 'px');
+    const introShift = (productStage.clientWidth / 2 - productVisual.offsetWidth * 0.24) * introWeight;
+    productStage.style.setProperty('--product-intro-shift', introShift + 'px');
+    const headingTop = productCopy.offsetTop + productIntroHeading.offsetTop;
+    productStage.style.setProperty('--product-heading-top', headingTop + 'px');
+    const capDescription = productDetailCopies[0].element.querySelector('p');
+    const descriptionTop = productCopy.offsetTop + productIntroDescription.offsetTop;
+    const capDescriptionTop = headingTop + capDescription.offsetTop;
+    const descriptionShift = capDescriptionTop - descriptionTop;
+    productStage.style.setProperty('--product-intro-description-shift', descriptionShift + 'px');
     const [cap, shape] = productDetailCopies;
     productShapeBlend = cap.progress ** 2 * (3 - 2 * cap.progress);
     renderProductDetail(cap, Math.max(0, (productRevealBlend - 0.35) / 0.65));
     renderProductDetail(shape, Math.max(0, (productShapeBlend - 0.45) / 0.55) * productRevealBlend);
     productValveBlend = shape.progress ** 2 * (3 - 2 * shape.progress) * productShapeBlend * productRevealBlend;
+    const capWeight = productRevealBlend * (1 - productShapeBlend);
+    const shapeWeight = productRevealBlend * productShapeBlend - productValveBlend;
+    const tapNoteOpacity = Math.max(0, (capWeight - 0.55) / 0.45);
+    productStage.classList.toggle('is-tap-note-visible', tapNoteOpacity > 0);
+    productStage.style.setProperty('--product-tap-note-opacity', tapNoteOpacity);
+    const capNoteOpacity = Math.max(0, (shapeWeight - 0.55) / 0.45);
+    productStage.classList.toggle('is-cap-note-visible', capNoteOpacity > 0);
+    productStage.style.setProperty('--product-cap-note-opacity', capNoteOpacity);
+    const displayScale = 1 + 0.8 * introWeight + 0.5 * (capWeight + productValveBlend) + 0.3 * shapeWeight;
+    productStage.style.setProperty('--product-display-scale', displayScale);
+    productStage.style.setProperty('--product-shape-shift', (-20 * shapeWeight) + 'cqw');
     const backgroundStep = productRevealBlend * (1 + productShapeBlend) + productValveBlend;
     productStage.style.setProperty('--product-background-drift', (6 * backgroundStep) + 'px');
     const valveOpacity = Math.max(0, (productValveBlend - 0.45) / 0.55);
@@ -962,10 +1077,11 @@ footer { padding-block: 1.5rem }
     const gap = 12;
     const viewportLift = modelBottom + productValveCopy.offsetHeight + gap * 2 - productStage.clientHeight;
     const angleLift = productVisual.offsetHeight * 0.095;
-    const lift = (Math.max(angleLift, viewportLift) + 320) * productValveBlend;
+    const lift = (Math.max(angleLift, viewportLift) + 320 - 24) * productValveBlend;
     productStage.classList.toggle('is-valve-revealed', valveOpacity > 0);
     productStage.style.setProperty('--product-valve-lift', -lift + 'px');
-    productStage.style.setProperty('--product-valve-top', (modelBottom - lift + gap) + 'px');
+    productStage.style.setProperty('--product-valve-text-top', (modelBottom - lift + gap + 48) + 'px');
+    productStage.style.setProperty('--product-tap-note-offset', (productVisual.offsetHeight * 0.24) + 'px');
     productStage.style.setProperty('--product-valve-opacity', valveOpacity);
     productStage.style.setProperty('--product-valve-offset', (12 * (1 - valveOpacity)) + 'px');
     productStage.style.setProperty('--product-model-roll', (-5 * productShapeBlend * productRevealBlend * (1 - productValveBlend)) + 'deg');
