@@ -253,13 +253,43 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   overflow: hidden;
   pointer-events: none;
   z-index: -1;
+  isolation: isolate;
 }
 .product-background-window::before {
+  --sand-light: calc(38% - 10% * var(--product-intro-background-opacity, 1));
   content: '';
   position: absolute;
   inset: -18px 0 0;
-  background: linear-gradient(rgb(255 255 255 / 38%), rgb(255 255 255 / 38%)), center / cover no-repeat url('product-intro-background.png');
+  background: linear-gradient(rgb(255 255 255 / var(--sand-light)), rgb(255 255 255 / var(--sand-light))), center / cover no-repeat url('product-intro-background.png');
   transform: translateY(var(--product-background-drift, 0px));
+}
+.product-background-window::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: center / cover no-repeat url('product-intro-sand-lettering.png?v=thin-strokes');
+  /* Match the previous lettering footprint despite the wider margins in this image. */
+  scale: 1.43;
+  transform-origin: center 43%;
+  filter: url(#product-sand-lettering);
+  mix-blend-mode: multiply;
+  opacity: var(--product-intro-background-opacity, 1);
+}
+@media (max-aspect-ratio: 1/1) {
+  .product-background-window::after {
+    background-position: center calc(3rem - 10cqw);
+    background-size: 143% auto;
+    scale: none;
+    mask-image: linear-gradient(transparent 3rem, #000 4rem, #000 calc(3rem + 52cqw), transparent calc(3rem + 56cqw));
+  }
+}
+@media (min-width: 64rem), (min-resolution: 1.5dppx) {
+  .product-background-window::before {
+    background-image: linear-gradient(rgb(255 255 255 / var(--sand-light)), rgb(255 255 255 / var(--sand-light))), url('product-intro-background-2x.jpg');
+  }
+  .product-background-window::after {
+    background-image: url('product-intro-sand-lettering-2x.jpg');
+  }
 }
 .product-visual {
   position: relative;
@@ -267,7 +297,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   width: min(100%, 30rem);
   height: clamp(16rem, 48svh, 29rem);
   margin: 0 auto;
-  translate: calc(var(--product-intro-shift, 0px) + var(--product-shape-shift, 0px)) calc(var(--product-intro-lift, 0px) + var(--product-valve-lift, 0px));
+  translate: var(--product-shape-shift, 0px) calc(var(--product-intro-lift, 0px) + var(--product-valve-lift, 0px));
 }
 .product-cap-note {
   --product-note-edge: calc(min(50cqw - 1rem, 36rem) - var(--product-copy-side-gap));
@@ -294,24 +324,26 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   opacity: var(--product-cap-note-opacity);
 }
 .product-model {
+  --product-intro-size-increase: .2;
+  --product-model-size: calc(100% * var(--product-display-scale, 1.8) * (1 + var(--product-intro-size-increase) * var(--product-intro-background-opacity, 1)));
   position: absolute;
   inset: 50% auto auto 50%;
   display: block;
-  width: calc(100% * var(--product-display-scale, 1.8));
-  height: calc(100% * var(--product-display-scale, 1.8));
+  width: var(--product-model-size);
+  height: var(--product-model-size);
   translate: -50% -50%;
   animation: product-float 4.5s ease-in-out infinite;
   rotate: var(--product-model-roll, 0deg);
   filter: brightness(1.075) url(#product-water-reflection);
 }
+@media (min-width: 64rem) {
+  .product-model {
+    --product-intro-size-increase: .56;
+  }
+}
 .product-water-reflection { flood-opacity: .18 }
 .product-model img { width: 100%; height: 100%; object-fit: contain }
 .product-model.is-intro-pending { opacity: 0; animation: none }
-.product-copy { max-width: 34rem; margin-inline: auto; text-align: center }
-.product-stage.is-scroll-led .product-copy {
-  opacity: var(--product-copy-opacity, 1);
-  transform: translateY(var(--product-copy-drop, 0px));
-}
 .product-cap-copy, .product-shape-copy {
   max-width: min(24rem, 75%);
 }
@@ -355,7 +387,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   transform: translateY(var(--product-valve-offset, 0px));
 }
 @media (min-width: 64rem) {
-  .product-copy h2, .product-cap-copy h3, .product-shape-copy h3, .product-valve-copy h3 { font-size: clamp(1.4rem, 2.8vw, 2.5rem) }
+  .product-cap-copy h3, .product-shape-copy h3, .product-valve-copy h3 { font-size: clamp(1.4rem, 2.8vw, 2.5rem) }
 }
 @keyframes product-float {
   0%, 100% { transform: translateY(0) }
@@ -368,29 +400,8 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   .product-model { animation: none }
 }
 
-/* Place the introduction around the product without moving the model. */
-.product-copy {
-  position: relative;
-  z-index: 2;
-  pointer-events: none;
-}
-.product-stage.is-scroll-led .product-copy {
-  inline-size: 100%;
-  max-inline-size: none;
-  padding-inline: var(--product-copy-side-gap);
-}
-.product-stage.is-scroll-led .product-copy h2,
-.product-stage.is-scroll-led .product-copy p {
-  max-inline-size: min(44%, 30rem);
-}
-.product-stage.is-scroll-led .product-copy h2 { text-align: left }
-.product-stage.is-scroll-led .product-copy p { margin-inline-start: 0; text-align: left }
-.product-copy p + p { margin-block-start: 1lh }
-.product-stage.is-scroll-led .product-intro-description {
-  translate: 0 var(--product-intro-description-shift, 0px);
-}
 .product-stage.is-scroll-led :is(.product-cap-copy, .product-shape-copy, .product-valve-copy) {
-  inset-block-start: var(--product-heading-top, calc(clamp(4.5rem, 11svh, 7rem) + 24px));
+  inset-block-start: calc(clamp(4.5rem, 11svh, 7rem) + 24px);
 }
 .product-stage.is-scroll-led :is(.product-cap-copy, .product-shape-copy, .product-valve-copy) h3 {
   min-block-size: 2lh;
@@ -504,12 +515,23 @@ footer { padding-block: 1.5rem }
 </svg>
 </div>
 </section>
-<section id="product" aria-labelledby="product-title" tabindex="-1">
+<section id="product" aria-label="아침은 짧으니까." tabindex="-1">
 <div class="wrap">
 <div class="product-view">
 <div class="product-stage">
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <defs>
+    <filter id="product-sand-lettering" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="0 0 0 0 0
+                                          0 0 0 0 0
+                                          0 0 0 0 0
+                                          -.85 -2.86 -.29 0 3.44" result="groove-opacity"/>
+      <feComponentTransfer in="groove-opacity" result="softened-groove">
+        <feFuncA type="gamma" amplitude=".96" exponent="1.25" offset="0"/>
+      </feComponentTransfer>
+      <feFlood flood-color="#796351" result="groove-color"/>
+      <feComposite in="groove-color" in2="softened-groove" operator="in"/>
+    </filter>
     <filter id="product-water-reflection" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
       <feFlood class="product-water-reflection" x="-.1" y=".58" width="1.2" height=".6" flood-color="#65b7ff" result="water-tint"/>
       <feGaussianBlur in="water-tint" x="0" y="0" width="1" height="1" stdDeviation=".13" result="soft-tint"/>
@@ -520,11 +542,11 @@ footer { padding-block: 1.5rem }
   </defs>
 </svg>
 <div class="product-background-window" aria-hidden="true"></div>
-<div class="product-copy"><h2 id="product-title">아침은 짧으니까.</h2><div class="product-intro-description"><p>조금이라도 더 여유롭고 싶은 아침.</p><p>복잡한 스킨케어 대신, NOCAP과 함께 간편하고 상쾌한 하루를 시작해요.</p></div></div>
 <figure class="product-visual">
   <model-viewer class="product-model" src="NOCAP_product_current.glb" environment-image="NOCAP_studio.hdr" tone-mapping="agx" exposure="1.569" poster="nocap-product.webp"
                 alt="NOCAP 올인원 모이스처 로션 제품의 3D 모델" camera-orbit="0deg 83deg auto"
                 interaction-prompt="none" loading="eager">
+    <span slot="progress-bar" hidden></span>
     <img slot="poster" src="nocap-product.webp" alt="NOCAP 올인원 모이스처 로션" loading="lazy">
   </model-viewer>
   <span class="product-cap-note product-tap-note">원터치 캡</span>
@@ -832,9 +854,6 @@ footer { padding-block: 1.5rem }
   const product = document.querySelector('#product');
   const productModel = product.querySelector('.product-model');
   const productVisual = product.querySelector('.product-visual');
-  const productCopy = product.querySelector('.product-copy');
-  const productIntroDescription = productCopy.querySelector('.product-intro-description');
-  const productIntroHeading = productCopy.querySelector('h2');
   const productView = product.querySelector('.product-view');
   const productStage = product.querySelector('.product-stage');
   const sections = [...product.parentElement.querySelectorAll(':scope > section')];
@@ -963,7 +982,7 @@ footer { padding-block: 1.5rem }
       const ratio = distance / Math.max(1, range);
       return Math.max(-1, Math.min(1, ratio)) * limit;
     };
-    aimProduct(-proportionalAngle(x, xRange, 180), -proportionalAngle(y, yRange, 40));
+    aimProduct(-proportionalAngle(x, xRange, 42), -proportionalAngle(y, yRange, 12));
   });
 
   product.addEventListener('pointerleave', returnProductToFront);
@@ -1002,8 +1021,6 @@ footer { padding-block: 1.5rem }
   let productRevealFrame = 0;
   let previousRevealTime = 0;
   let previousProductScroll = 0;
-  let productCopyScrollDrop = 0;
-  let productCopyTravel = 0;
 
   function renderProductDetail(detail, entrance) {
     const exit = detail.progress ** 2 * (3 - 2 * detail.progress);
@@ -1038,22 +1055,11 @@ footer { padding-block: 1.5rem }
   function renderProductReveal() {
     const progress = productRevealProgress;
     productRevealBlend = progress * progress * (3 - 2 * progress);
-    const drop = productCopyScrollDrop + (productCopyTravel - productCopyScrollDrop) * productRevealBlend;
-    productStage.style.setProperty('--product-copy-drop', drop + 'px');
-    productStage.style.setProperty('--product-copy-opacity', 1 - productRevealBlend);
     const introWeight = 1 - productRevealBlend;
+    productStage.style.setProperty('--product-intro-background-opacity', introWeight);
     const modelCenter = productVisual.offsetTop + productVisual.offsetHeight / 2;
     const introLift = (productStage.clientHeight / 2 - modelCenter) * introWeight;
     productStage.style.setProperty('--product-intro-lift', introLift + 'px');
-    const introShift = (productStage.clientWidth / 2 - productVisual.offsetWidth * 0.24) * introWeight;
-    productStage.style.setProperty('--product-intro-shift', introShift + 'px');
-    const headingTop = productCopy.offsetTop + productIntroHeading.offsetTop;
-    productStage.style.setProperty('--product-heading-top', headingTop + 'px');
-    const capDescription = productDetailCopies[0].element.querySelector('p');
-    const descriptionTop = productCopy.offsetTop + productIntroDescription.offsetTop;
-    const capDescriptionTop = headingTop + capDescription.offsetTop;
-    const descriptionShift = capDescriptionTop - descriptionTop;
-    productStage.style.setProperty('--product-intro-description-shift', descriptionShift + 'px');
     const [cap, shape] = productDetailCopies;
     productShapeBlend = cap.progress ** 2 * (3 - 2 * cap.progress);
     renderProductDetail(cap, Math.max(0, (productRevealBlend - 0.35) / 0.65));
@@ -1067,7 +1073,7 @@ footer { padding-block: 1.5rem }
     const capNoteOpacity = Math.max(0, (shapeWeight - 0.55) / 0.45);
     productStage.classList.toggle('is-cap-note-visible', capNoteOpacity > 0);
     productStage.style.setProperty('--product-cap-note-opacity', capNoteOpacity);
-    const displayScale = 1 + 0.8 * introWeight + 0.5 * (capWeight + productValveBlend) + 0.3 * shapeWeight;
+    const displayScale = 1 + 0.3 * introWeight + 0.5 * (capWeight + productValveBlend) + 0.3 * shapeWeight;
     productStage.style.setProperty('--product-display-scale', displayScale);
     productStage.style.setProperty('--product-shape-shift', (-20 * shapeWeight) + 'cqw');
     const backgroundStep = productRevealBlend * (1 + productShapeBlend) + productValveBlend;
@@ -1121,7 +1127,7 @@ footer { padding-block: 1.5rem }
     if (!motionEnabled || product.hidden) {
       cancelAnimationFrame(productRevealFrame);
       productRevealFrame = productRevealProgress = productRevealTarget = 0;
-      productCopyScrollDrop = productShapeBlend = productShapeSpin = 0;
+      productShapeBlend = productShapeSpin = 0;
       productShapeVisited = false;
       for (const detail of productDetailCopies) detail.progress = detail.target = detail.drop = 0;
       renderProductReveal();
@@ -1132,15 +1138,9 @@ footer { padding-block: 1.5rem }
     for (const detail of productDetailCopies) updateProductDetail(detail, viewProgress);
     if (viewProgress > productDetailCopies[0].start) productShapeVisited = true;
     else if (viewProgress < 1) productShapeVisited = false;
-    const progress = Math.min(1, viewProgress);
-    const drift = progress * progress * (3 - 2 * progress);
-    productCopyTravel = productVisual.offsetTop + productVisual.offsetHeight - productCopy.offsetTop;
-    const midpoint = Math.max(0, productCopyTravel - (productVisual.offsetHeight + productCopy.offsetHeight) / 2);
-    const drop = drift * productCopyTravel;
-    productCopyScrollDrop = Math.min(drop, midpoint);
     const scroll = window.scrollY;
     if (productShapeVisited) productRevealTarget = 1;
-    else if (scroll < previousProductScroll || progress === 0 || drop < midpoint) productRevealTarget = 0;
+    else if (scroll < previousProductScroll || viewProgress < 0.5) productRevealTarget = 0;
     else if (scroll > previousProductScroll) productRevealTarget = 1;
     previousProductScroll = scroll;
 
