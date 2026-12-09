@@ -1,0 +1,56 @@
+.hero.is-portal-active .hero-water { visibility: hidden; }
+.hero.is-portal-active .hero-copy { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero.is-portal-active .hero-visual {
+    animation: portal-background-defocus 480ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+}
+@keyframes portal-background-defocus {
+  from { filter: blur(0); }
+  to { filter: blur(14px); }
+}
+.hero.is-portal-active .hero-cta-surface {
+  scale: var(--portal-button-scale, 1);
+  color: #172126;
+}
+
+.hero-portal {
+  position: fixed;
+  z-index: 11;
+  inset: 0;
+  overflow: clip;
+  isolation: isolate;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.portal-textures,
+.portal-texture-layer,
+.portal-fluid,
+.portal-target {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.portal-fluid { width: 100%; height: 100%; }
+.portal-texture { position: absolute; transform-origin: center; }
+.portal-target { visibility: hidden; }
+.portal-target.is-open { visibility: visible; }
+.portal-target > .perspective {
+  position: absolute;
+  inset: 0 0 auto;
+  min-height: 100%;
+  scroll-margin: 0;
+}
+
+.portal-rim {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  border: 1px solid #d8eff8a0;
+  box-shadow: inset 0 0 12px #c3e4f29c, 0 0 12px #7ca8be6e;
+  background: conic-gradient(from 38deg, #d4edf737, #0c26382b, #8fbcd45e, #f0f9ffb0, #d4edf737);
+  backdrop-filter: blur(2px) saturate(1.2);
+  mask-image: radial-gradient(circle closest-side, transparent calc(100% - 9px), #000 calc(100% - 2px), #000 100%);
+}

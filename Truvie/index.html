@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Truvie는 내 피부와 화장품 성분을 연결해 제품 선택을 돕습니다.">
+  <title>Truvie</title>
+  <link rel="preload" href="assets/hero-water-drop.webp" as="image">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=concern-framework-43">
+  <link rel="stylesheet" href="skin-survey.css?v=optical-7">
+  <link rel="stylesheet" href="hero-portal.css?v=10">
+  <link rel="stylesheet" href="survey-transition.css?v=5">
+  <script src="concern-analysis.js?v=3" defer></script>
+  <script src="hero.js?v=39" defer></script>
+  <script src="hero-magnet.js?v=19" defer></script>
+  <script src="hero-portal.js?v=13" defer></script>
+  <script src="skin-survey.js?v=11" defer></script>
+  <script src="survey-transition.js?v=2" defer></script>
+</head>
+<body id="top">
+  <div class="site-loader" hidden aria-hidden="true" lang="en">
+    <div class="loader-layout">
+      <div class="loader-study">
+        <p class="loader-question">
+          <span>How well does this product</span>
+          <span>suit your skin?</span>
+        </p>
+        <div class="loader-comparison">
+          <span class="loader-topic">Skin profile</span>
+          <span class="loader-connection"></span>
+          <span class="loader-topic">Product ingredients</span>
+        </div>
+      </div>
+      <div class="loader-status">
+        <span class="loader-status-label">Analysis progress</span>
+        <span class="loader-number"><span class="loader-progress">0</span><span class="loader-percent">%</span></span>
+      </div>
+    </div>
+  </div>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+  <header class="site-header">
+    <svg width="0" height="0" class="header-logo-filter" aria-hidden="true" focusable="false">
+      <filter id="header-logo-transparency" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="0 0 0 0 0.96  0 0 0 0 0.96  0 0 0 0 0.93  -0.2126 -0.7152 -0.0722 0 1"/>
+        <feComponentTransfer>
+          <feFuncA type="linear" slope="1.12" intercept="-0.12"/>
+        </feComponentTransfer>
+        <feComposite in2="SourceAlpha" operator="in"/>
+      </filter>
+    </svg>
+    <div class="container header-inner">
+      <a class="wordmark" href="#top" aria-label="Truvie 페이지 상단"><img class="brand-logo" src="assets/truvie-wordmark-portfolio.png" width="606" height="213" alt=""></a>
+      <nav aria-label="주 메뉴">
+        <a href="#brand-perspective">피부 고민</a>
+        <a href="#brand-experience">피부 분석</a>
+        <a href="#brand-promise">맞춤 추천</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="hero-reveal">
+      <div class="hero-reveal-stage">
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="hero-visual" aria-hidden="true">
+              <span class="hero-bubble" style="--bubble-x: 12%; --bubble-size: 32px; --bubble-cycle: 5200ms; --bubble-delay: 250ms; --bubble-drift: 24px"></span>
+              <span class="hero-bubble" style="--bubble-x: 24%; --bubble-size: 76px; --bubble-cycle: 6500ms; --bubble-delay: 1000ms; --bubble-drift: -32px"></span>
+              <span class="hero-bubble" style="--bubble-x: 36%; --bubble-size: 18px; --bubble-cycle: 4100ms; --bubble-delay: 650ms; --bubble-drift: 18px"></span>
+              <span class="hero-bubble" style="--bubble-x: 48%; --bubble-size: 46px; --bubble-cycle: 5700ms; --bubble-delay: 1700ms; --bubble-drift: -26px"></span>
+              <span class="hero-bubble" style="--bubble-x: 62%; --bubble-size: 93px; --bubble-cycle: 7400ms; --bubble-delay: 400ms; --bubble-drift: 35px"></span>
+              <span class="hero-bubble" style="--bubble-x: 73%; --bubble-size: 26px; --bubble-cycle: 4600ms; --bubble-delay: 1400ms; --bubble-drift: -20px"></span>
+              <span class="hero-bubble" style="--bubble-x: 84%; --bubble-size: 56px; --bubble-cycle: 6200ms; --bubble-delay: 2100ms; --bubble-drift: 28px"></span>
+              <span class="hero-bubble" style="--bubble-x: 7%; --bubble-size: 10px; --bubble-cycle: 3100ms; --bubble-delay: 440ms; --bubble-drift: 11px"></span>
+              <span class="hero-bubble" style="--bubble-x: 17%; --bubble-size: 64px; --bubble-cycle: 5600ms; --bubble-delay: 1120ms; --bubble-drift: -24px"></span>
+              <span class="hero-bubble" style="--bubble-x: 21%; --bubble-size: 13px; --bubble-cycle: 3400ms; --bubble-delay: 1200ms; --bubble-drift: 15px"></span>
+              <span class="hero-bubble" style="--bubble-x: 29%; --bubble-size: 116px; --bubble-cycle: 8100ms; --bubble-delay: 2460ms; --bubble-drift: 42px"></span>
+              <span class="hero-bubble" style="--bubble-x: 39%; --bubble-size: 22px; --bubble-cycle: 3900ms; --bubble-delay: 880ms; --bubble-drift: -15px"></span>
+              <span class="hero-bubble" style="--bubble-x: 55%; --bubble-size: 8px; --bubble-cycle: 2900ms; --bubble-delay: 1810ms; --bubble-drift: 10px"></span>
+              <span class="hero-bubble" style="--bubble-x: 58%; --bubble-size: 61px; --bubble-cycle: 6700ms; --bubble-delay: 1850ms; --bubble-drift: -25px"></span>
+              <span class="hero-bubble" style="--bubble-x: 68%; --bubble-size: 132px; --bubble-cycle: 8700ms; --bubble-delay: 3300ms; --bubble-drift: 36px"></span>
+              <span class="hero-bubble" style="--bubble-x: 78%; --bubble-size: 15px; --bubble-cycle: 3500ms; --bubble-delay: 2180ms; --bubble-drift: -13px"></span>
+              <span class="hero-bubble" style="--bubble-x: 91%; --bubble-size: 39px; --bubble-cycle: 4800ms; --bubble-delay: 1610ms; --bubble-drift: 20px"></span>
+              <span class="hero-bubble hero-bubble--glass" style="--bubble-x: 9%; --bubble-size: 187px; --bubble-cycle: 7600ms; --bubble-delay: 520ms; --bubble-drift: 34px"></span>
+              <span class="hero-bubble hero-bubble--glass" style="--bubble-x: 19%; --bubble-size: 103px; --bubble-cycle: 6300ms; --bubble-delay: 830ms; --bubble-drift: -28px"></span>
+              <span class="hero-bubble hero-bubble--glass" style="--bubble-x: 83%; --bubble-size: 157px; --bubble-cycle: 7100ms; --bubble-delay: 1290ms; --bubble-drift: -33px"></span>
+              <span class="hero-bubble hero-bubble--glass" style="--bubble-x: 93%; --bubble-size: 221px; --bubble-cycle: 8900ms; --bubble-delay: 1560ms; --bubble-drift: 23px"></span>
+              <span class="hero-bubble" style="--bubble-x: 12%; --bubble-size: 12px; --bubble-cycle: 3200ms; --bubble-delay: 680ms; --bubble-drift: 9px"></span>
+              <span class="hero-bubble" style="--bubble-x: 26%; --bubble-size: 20px; --bubble-cycle: 3800ms; --bubble-delay: 1040ms; --bubble-drift: -16px"></span>
+              <span class="hero-bubble" style="--bubble-x: 79%; --bubble-size: 16px; --bubble-cycle: 3500ms; --bubble-delay: 1410ms; --bubble-drift: -12px"></span>
+              <span class="hero-bubble" style="--bubble-x: 88%; --bubble-size: 28px; --bubble-cycle: 4300ms; --bubble-delay: 1690ms; --bubble-drift: 16px"></span>
+            <div class="hero-water hero-water-upper"></div>
+            <div class="hero-water hero-water-lower"></div>
+          </div>
+          <div class="container hero-content">
+            <div class="hero-copy">
+              <p class="hero-intro" lang="en">Know what’s in your skincare.</p>
+              <h1 id="hero-title">
+                <span class="hero-line"><span>내 피부를 이해하고</span></span>
+                <span class="hero-line">성분으로 답을 찾다</span>
+              </h1>
+              <p class="hero-details"><span class="hero-details-full">Truvie는 개인별 피부 상태를 바탕으로 나에게 맞는 화장품과 그 이유를 알려드립니다.</span><span class="hero-details-short">내 피부에 맞는 화장품과 그 이유를 알려드려요.</span></p>
+            </div>
+            <a class="hero-cta" href="#brand-perspective">
+              <span class="hero-cta-surface">
+                <svg class="hero-scroll-icon" width="20" height="28" viewBox="0 0 20 28" fill="none" aria-hidden="true">
+                  <rect x="3" y="1" width="14" height="20" rx="7" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M10 6v4m-3 14 3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>스크롤해서 내 피부 고민 해결하기</span>
+              </span>
+            </a>
+          </div>
+        </section>
+        <figure class="hero-product">
+          <svg class="hero-product-clip" width="0" height="0" aria-hidden="true" focusable="false">
+            <defs>
+              <mask id="truvie-essence-silhouette" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox" x="0" y="0" width="1" height="1">
+                <path fill="white" stroke="black" stroke-width="5" stroke-linejoin="round" transform="scale(0.0024630542 0.0013888889)" d="M148 48 C148 28 257 28 257 48 V150 Q257 158 259 162 L262 625 C263 665 241 702 204 706 C168 704 144 670 145 626 L146 163 Q146 156 148 151 Z"/>
+              </mask>
+              <mask id="truvie-cream-silhouette" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox" x="0" y="0" width="1" height="1">
+                <path fill="white" stroke="black" stroke-width="5" stroke-linejoin="round" transform="scale(0.0024630542 0.0013888889)" d="M138 96 C138 77 266 77 266 96 V205 Q266 211 262 211 V534 C263 570 244 599 203 602 C163 599 144 571 144 534 V211 Q138 212 138 205 Z"/>
+              </mask>
+            
+              <mask id="truvie-lotion-silhouette" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox" x="0" y="0" width="1" height="1">
+                <path fill="white" stroke="black" stroke-width="5" stroke-linejoin="round" transform="scale(0.0024630542 0.0013888889)" d="M124 67 C125 46 282 46 282 67 V199 Q282 205 275 206 V603 C275 644 250 674 203 675 C158 673 131 644 131 603 V206 Q124 206 124 201 Z"/>
+              </mask>
+            </defs>
+          </svg>
+          <div class="hero-product-media">
+            <video class="hero-product-video is-active" src="assets/truvie-essence-reveal.mp4" width="406" height="720"
+              muted playsinline loop preload="auto" aria-hidden="true"></video>
+            <video class="hero-product-video" src="assets/truvie-product-2.mp4" width="406" height="720"
+              muted playsinline loop preload="auto" aria-hidden="true"></video>
+            <video class="hero-product-video hero-product-video--lotion" src="assets/truvie-lotion-reveal.mp4" width="406" height="720"
+              muted playsinline loop preload="auto" aria-hidden="true"></video>
+            <div class="hero-product-labels" aria-hidden="true" hidden>
+              <canvas class="hero-product-label-next" width="120" height="198"></canvas>
+              <div class="hero-product-sticker">
+                <canvas width="120" height="198"></canvas>
+              </div>
+            </div>
+            <button class="hero-product-switch" type="button" aria-label="크림 라벨로 바꾸기">
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <button class="hero-product-lotion" type="button">로션으로 바꾸기</button>
+          <figcaption class="hero-product-status" aria-live="polite">Truvie 수딩 로션 에센스</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="brand-story">
+      <div class="story-art" aria-hidden="true">
+        <div class="story-stage">
+          <div class="story-square skin-square"></div>
+          <div class="story-square view-square"></div>
+          <div class="story-square ingredient-square"></div>
+          <div class="story-overlap"></div>
+        </div>
+      </div>
+      <div class="story-sections">
+        <section class="section perspective" id="brand-perspective" tabindex="-1" aria-labelledby="perspective-title">
+          <div class="perspective-grid" aria-hidden="true">
+            <span class="grid-proximity"></span>
+            <span class="grid-connection-light"></span>
+          </div>
+          <div class="container question-layout">
+            <div class="question-heading">
+              <h2 id="perspective-title"><span>내 피부 고민,</span> <strong>어디서부터 풀어볼까요?</strong></h2>
+            </div>
+
+            <div class="concern-picker">
+              <p class="concern-prompt" id="concern-prompt">고민을 선택하면 그에 따른 분석 방식을 확인할 수 있어요.</p>
+              <p class="concern-note">공개 소비자 의견을 바탕으로 재구성한 사례입니다.</p>
+              <ol class="concern-list" aria-labelledby="concern-prompt">
+                <li>
+                  <button class="concern-choice" type="button" aria-pressed="false" aria-controls="concern-details">
+                    <span class="concern-category"><span aria-hidden="true">01.</span> 피부 적합성</span>
+                    <span class="concern-face">후기가 좋아서 써봤는데, 제 피부에는 잘 안 맞더라고요.</span>
+                  </button>
+                </li>
+                <li>
+                  <button class="concern-choice" type="button" aria-pressed="false" aria-controls="concern-details">
+                    <span class="concern-category"><span aria-hidden="true">02.</span> 성분 이해</span>
+                    <span class="concern-face">성분표를 봐도 어떤 성분이 제 피부에 필요한지 모르겠어요.</span>
+                  </button>
+                </li>
+                <li>
+                  <button class="concern-choice" type="button" aria-pressed="false" aria-controls="concern-details">
+                    <span class="concern-category"><span aria-hidden="true">03.</span> 피부 특성</span>
+                    <span class="concern-face">제 피부가 어떤 타입인지 정확하게 알고 싶어요.</span>
+                  </button>
+                </li>
+                <li>
+                  <button class="concern-choice" type="button" aria-pressed="false" aria-controls="concern-details">
+                    <span class="concern-category"><span aria-hidden="true">04.</span> 제품 선택</span>
+                    <span class="concern-face">비슷한 화장품 중 어떤 제품을 골라야 할지 모르겠어요.</span>
+                  </button>
+                </li>
+              </ol>
+
+              <svg class="concern-connections" aria-hidden="true" focusable="false"></svg>
+              <div class="concern-frame">
+                <span class="concern-frame-layer" aria-hidden="true"></span>
+                <span class="concern-frame-layer" aria-hidden="true"></span>
+                <div class="concern-details" id="concern-details">
+                  <div class="concern-description">
+                    <h3>피부와 화장품을 연결하는 기준</h3>
+                    <p>피부 특성과 화장품 성분을 비교해 나에게 맞는 제품을 고를 수 있도록 돕습니다. Truvie는 개인별 적합성을 검토하고, 제품을 선별한 근거를 설명합니다.</p>
+                  </div>
+                  <div class="concern-description" aria-hidden="true">
+                    <h3>제품의 평가보다 개인의 피부를 기준으로</h3>
+                    <p>높은 제품 평가가 모든 사람의 피부에 적합하다는 것을 의미하지는 않습니다. 개인별 피부 특성과 화장품 사용 경험을 성분 구성과 연결하여 제품의 적합성을 검토합니다.</p>
+                  </div>
+                  <div class="concern-description" aria-hidden="true">
+                    <h3>성분의 역할과 피부 특성의 연결</h3>
+                    <p>개별 성분의 특성과 제품 내 성분 구성을 분석합니다. 개인의 피부 특성 및 관리 목표를 바탕으로 고려할 성분과 그 역할, 선택의 근거를 설명합니다.</p>
+                  </div>
+                  <div class="concern-description" aria-hidden="true">
+                    <h3>획일적인 분류를 넘어 세분화된 피부 분석으로</h3>
+                    <p>건성과 지성이라는 단순한 분류에서 벗어나 다양한 피부 특성을 살펴봅니다. 피부 상태의 발생 부위, 빈도, 상황 등을 종합적으로 분석하여 개인별 관리 방향을 제시합니다.</p>
+                  </div>
+                  <div class="concern-description" aria-hidden="true">
+                    <h3>분석에 근거한 제품 선별</h3>
+                    <p>개인별 피부 분석 결과를 바탕으로 화장품의 성분 구성과 제품 특성을 비교합니다. 관리 목표, 사용감, 제외 조건 등을 고려하여 제품을 선별하고 구체적인 추천 근거를 제공합니다.</p>
+                  </div>
+                </div>
+                <div class="concern-process" role="img">
+                  <svg viewBox="0 0 100 130.9" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                      <mask id="concern-analysis-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="130.9">
+                        <rect width="100" height="130.9" fill="white" />
+                      </mask>
+                    </defs>
+                    <g mask="url(#concern-analysis-mask)"></g>
+                  </svg>
+                </div>
+              </div>
+
+              <p class="concern-announcement" role="status" aria-atomic="true"></p>
+
+              <div class="concern-action">
+                <span class="concern-connector-light" aria-hidden="true"><span></span></span>
+                <a class="concern-next" href="#brand-experience">내 피부 분석하기</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section experience skin-survey" id="brand-experience" tabindex="-1" aria-label="피부 분석">
+          <div class="container">
+            <div class="survey-shell">
+              <div class="survey-stack">
+                <div class="survey-frame">
+                  <div class="survey-body"></div>
+                  <div class="survey-analysis">
+                    <div class="survey-analysis-content">
+                      <div class="survey-analysis-header">
+                        <div class="survey-analysis-meta">
+                          <span lang="en">CURRENT ANALYSIS</span>
+                          <span class="survey-progress-position" aria-hidden="true"></span>
+                        </div>
+                        <h4 class="survey-analysis-stage"></h4>
+                        <ol class="survey-progress-bar" aria-label="전체 분석 단계"></ol>
+                      </div>
+                      <section class="survey-response" aria-labelledby="survey-response-label" hidden>
+                        <h4 id="survey-response-label"></h4>
+                        <div class="survey-response-content" aria-live="polite"></div>
+                      </section>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <a class="survey-recommendation" href="#brand-promise" aria-labelledby="survey-recommendation-title" hidden>
+                <span class="survey-recommendation-face">
+                  <span class="survey-recommendation-kicker" lang="en">PERSONALIZED SELECTION</span>
+                  <span id="survey-recommendation-title">나를 위한 맞춤 추천</span>
+                  <span class="survey-recommendation-arrow" aria-hidden="true"></span>
+                </span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section class="section promise" id="brand-promise" tabindex="-1" aria-labelledby="promise-title">
+          <div class="container">
+            <h2 id="promise-title" lang="en">True, and nothing more</h2>
+            <p>제품 라벨 너머의 성분 정보를 투명하게 연결하다.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="wordmark" href="#top" aria-label="Truvie 페이지 상단"><img class="brand-logo" src="assets/truvie-wordmark-portfolio.png" width="606" height="213" alt=""></a>
+      <a href="#top">페이지 상단으로 <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
+  <button class="back-to-top" type="button" aria-label="맨 위로 이동" disabled>
+    <span aria-hidden="true">↑</span>
+  </button>
+</body>
+</html>

@@ -1,0 +1,80 @@
+.perspective.is-opening-survey .perspective-grid {
+  opacity: var(--survey-source-opacity, 1);
+}
+
+.perspective.is-opening-survey :is(.concern-frame, .concern-connections) {
+  translate: 0 var(--survey-source-shift, 0px);
+  filter: opacity(var(--survey-source-opacity, 1));
+}
+
+.perspective.is-opening-survey .concern-action::before,
+.perspective.is-opening-survey .concern-connector-light {
+  opacity: var(--survey-source-opacity, 1);
+}
+
+.perspective.is-opening-survey .concern-picker .concern-next {
+  visibility: hidden;
+  transition: none;
+}
+
+.skin-survey.is-opening-survey {
+  background-color: color-mix(in srgb, #182d40, var(--survey-section-surface) var(--survey-background, 0%));
+}
+
+.skin-survey.is-opening-survey .survey-stack { visibility: hidden; }
+.skin-survey.is-survey-arrived .survey-stack { visibility: visible; }
+
+.skin-survey.is-opening-survey :is(.survey-body, .survey-analysis > *) {
+  opacity: var(--survey-reveal, 0);
+  clip-path: inset(0 0 var(--survey-mask, 100%));
+}
+
+.survey-morph {
+  position: fixed;
+  z-index: 11;
+  display: flex;
+  overflow: clip;
+  isolation: isolate;
+  background-color: var(--survey-morph-fill);
+  pointer-events: none;
+}
+
+.survey-morph.is-stacked { flex-direction: column; }
+.survey-morph-form { flex: 1; background: var(--off-white); }
+.survey-morph-analysis {
+  flex: 0 0 var(--survey-analysis-size);
+  margin-inline-start: auto;
+  background: var(--navy);
+  transform-origin: right;
+}
+
+.survey-morph.is-stacked .survey-morph-analysis {
+  margin-inline-start: 0;
+  transform-origin: bottom;
+}
+
+.survey-morph-edge, .survey-morph-label {
+  position: absolute;
+  inset: 0;
+}
+
+.survey-morph-edge {
+  --stroke: linear-gradient(#bed5e2, #bed5e2);
+  --edge-length: var(--survey-corners, 18px);
+  border-radius: inherit;
+  background-image: var(--stroke), var(--stroke), var(--stroke), var(--stroke),
+    var(--stroke), var(--stroke), var(--stroke), var(--stroke);
+  background-position: left top, right top, left bottom, right bottom, left top, right top, left bottom, right bottom;
+  background-repeat: no-repeat;
+  background-size: var(--edge-length) 1px, var(--edge-length) 1px, var(--edge-length) 1px, var(--edge-length) 1px,
+    1px var(--edge-length), 1px var(--edge-length), 1px var(--edge-length), 1px var(--edge-length);
+}
+
+.survey-morph-label {
+  display: grid;
+  place-content: center;
+  color: #f4f4ee;
+  font-size: clamp(19px, 2vw, 22px);
+  font-weight: 700;
+  text-align: center;
+}
