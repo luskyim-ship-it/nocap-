@@ -5,8 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NOCAP | 메인 페이지 와이어프레임</title>
 <style>
+@font-face {
+  font-family: Pretendard;
+  src: url("Pretendard-Light.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: Pretendard;
+  src: url("Pretendard-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Pretendard;
+  src: url("Pretendard-Medium.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: Pretendard;
+  src: url("Pretendard-Bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
 * { box-sizing: border-box }
-html { scrollbar-gutter: stable }
+html { scrollbar-gutter: stable; --nocap-ready-color: #ff852e; --nocap-gauge-edge: clamp(22px, 4vw, 32px); --nocap-gauge-glow: 0 0 4px rgb(182 230 255 / 95%), 0 0 11px rgb(116 201 255 / 80%) }
 html.is-hero-transitioning { overflow: hidden }
 body { margin: 0; background: #f8f8f8; color: #181818; font: 1rem/1.6 Pretendard, system-ui, sans-serif; word-break: keep-all }
 .wrap { width: min(100% - 2rem, 72rem); margin-inline: auto }
@@ -18,9 +46,13 @@ section { border-bottom: 1px solid #ccc }
   z-index: 2;
 }
 a { color: inherit; text-underline-offset: .25em }
-body:has(#hero:not([hidden]):not(.is-scene-ready)) .site-logo { visibility: hidden }
+body:has(#hero:not([hidden])) .site-logo {
+  opacity: var(--hero-logo-opacity, 0);
+  visibility: hidden;
+}
+body:has(#hero.is-logo-revealed:not([hidden])) .site-logo { visibility: visible }
 .site-logo img { display: block; width: 7rem; height: auto }
-body:has(#hero.is-scene-ready:not([hidden])) .site-logo img { filter: brightness(0) invert(1) }
+body:has(#hero:not([hidden])) .site-logo img { filter: brightness(0) invert(1) }
 .brand { font-weight: 900; font-size: 1.6rem; text-decoration: none }
 section { padding-block: clamp(2.5rem, 7vw, 6rem) }
 h1,h2,h3,p,figure,dl,dd { margin: 0 }
@@ -29,6 +61,11 @@ h1 { font-size: clamp(2.35rem, 6vw, 5rem); margin-block: .65rem 1.1rem }
 h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 .label { font-size: .875rem; font-weight: 700; color: #555 }
 .placeholder { border: 1px dashed #858585; background: #ebebeb; display: grid; place-items: center; text-align: center; padding: 1rem }
+@property --gauge-inset {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
 #hero {
   position: relative;
   isolation: isolate;
@@ -79,7 +116,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   position: absolute;
   z-index: 2;
   top: 50%;
-  right: var(--gauge-inset);
+  right: calc(var(--nocap-gauge-axis, var(--nocap-gauge-edge)) - 9px);
   translate: 0 -50%;
   width: 3.25rem;
   height: min(34rem, 64svh);
@@ -124,8 +161,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   width: 18px;
   height: 3px;
   background: #f4fbff;
-  box-shadow: 0 0 4px rgb(182 230 255 / 95%),
-              0 0 11px rgb(116 201 255 / 80%);
+  box-shadow: var(--nocap-gauge-glow);
 }
 .hero-prop-art {
   position: relative;
@@ -223,7 +259,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   pointer-events: none;
   font: 850 clamp(26px, 3vw, 38px)/1.12 "Arial Rounded MT Bold", Pretendard, system-ui, sans-serif;
   letter-spacing: .035em;
-  color: #ff852e;
+  color: var(--nocap-ready-color);
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-target-feedback, .hero-target-cross, .hero-target-ready { transition: none }
@@ -304,7 +340,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 #product { padding-top: 0; container-type: inline-size; overflow: clip }
 .product-view {
   --product-scroll-length: clamp(16rem, 60svh, 32rem);
-  --product-scroll-phases: 6;
+  --product-scroll-phases: 4.3;
   margin-bottom: 2rem;
 }
 .product-view::after {
@@ -314,6 +350,8 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 }
 .product-stage {
   --product-copy-side-gap: clamp(0.5rem, 3vw, 3rem);
+  --product-nav-inset: var(--nocap-gauge-edge);
+  --product-nav-clearance: calc(var(--product-nav-inset) + 34px);
   position: sticky;
   isolation: isolate;
   top: 0;
@@ -346,10 +384,9 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   width: min(100%, 30rem);
   height: clamp(16rem, 48svh, 29rem);
   margin: 0 auto;
-  translate: 0 var(--product-center-offset, 0px);
-}
-.product-stage.is-cap-note-visible .product-visual {
-  translate: 0 calc(var(--product-center-offset, 0px) + var(--product-shape-pointer-offset, 0px));
+  /* The neutral upper and valve wave origins differ by 18.129% of the rendered model height. */
+  --product-valve-lift: calc((18.129% * var(--product-model-size-factor) + 6.4px) * var(--product-valve-position-blend, 0));
+  translate: 0 calc(var(--product-center-offset, 0px) - var(--product-valve-lift));
 }
 .product-cap-note {
   opacity: 0;
@@ -413,53 +450,132 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 .product-water-reflection { flood-opacity: .18 }
 .product-model img { width: 100%; height: 100%; object-fit: contain }
 .product-model.is-intro-pending { opacity: 0; animation: none }
-.product-copy { max-width: 34rem; margin-inline: auto; text-align: center }
-.product-stage.is-scroll-led .product-copy {
-  opacity: var(--product-copy-opacity, 1);
-  transform: translateY(var(--product-copy-drop, 0px));
+.product-copy-stack {
+  display: grid;
+  justify-items: end;
+  gap: clamp(.5rem, 2svh, 1.25rem);
+  margin-inline: var(--product-copy-side-gap);
+  margin-inline-end: max(var(--product-copy-side-gap), calc(var(--product-nav-clearance) - (100cqw - 100%) / 2));
+  text-align: end;
+  pointer-events: none;
+  z-index: 2;
 }
-.product-cap-copy, .product-shape-copy, .product-valve-copy {
-  max-width: min(24rem, 75%);
+.product-copy-slot { inline-size: min(24rem, 100%) }
+.product-copy-slot :is(h2, h3) {
+  font-size: clamp(1.9rem, 4vw, 3.3rem);
+  margin-bottom: .8rem;
 }
-.product-cap-copy, .product-shape-copy, .product-valve-copy {
-  margin-inline: auto var(--product-copy-side-gap);
+.product-copy h2:empty { margin: 0 }
+.product-copy p + p { margin-block-start: 1lh }
+.product-stage.is-scroll-led .product-copy-stack {
+  position: absolute;
+  inset-block: clamp(1rem, 6svh, 4rem);
+  inset-inline: 0;
+  align-content: safe center;
+  gap: clamp(1rem, 3.5svh, 2rem);
+}
+.product-stage.is-scroll-led .product-copy-slot > div {
+  opacity: var(--copy-opacity, 0);
+  transform: translateY(var(--copy-offset, 0px));
+}
+.product-stage.is-scroll-led .product-copy { --copy-opacity: 1 }
+.product-valve-rear {
+  visibility: hidden;
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
   text-align: end;
 }
-.product-cap-copy h3, .product-shape-copy h3 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
-.product-stage.is-scroll-led :is(.product-cap-copy, .product-shape-copy) {
-  visibility: hidden;
-  position: absolute;
-  z-index: 2;
-  inset-block-start: clamp(4.5rem, 11svh, 7rem);
-  pointer-events: none;
-}
-.product-stage.is-scroll-led :is(.product-cap-copy, .product-shape-copy) { inset-inline-end: 0 }
-.product-stage.is-scroll-led.is-cap-revealed .product-cap-copy {
+.product-stage.is-scroll-led .product-valve-rear {
   visibility: visible;
-  opacity: var(--product-cap-opacity, 0);
-  transform: translateY(var(--product-cap-offset, -1rem));
+  opacity: clamp(0, calc((var(--product-valve-hover-scale) - 1) * 1000), 1);
 }
-.product-stage.is-scroll-led.is-shape-revealed .product-shape-copy {
-  visibility: visible;
-  opacity: var(--product-shape-opacity, 0);
-  transform: translateY(var(--product-shape-offset, -1rem));
+/* The model sits between the two registered copies. The front copy fades
+   with the zoom, leaving the silhouette to cover only overlapping glyphs. */
+.product-stage.is-scroll-led .product-copy-stack .product-valve-copy > :is(h3, p) {
+  opacity: clamp(0, calc((1.3 - var(--product-valve-hover-scale)) / .3), 1);
 }
-.product-valve-copy h3 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
-.product-stage.is-scroll-led .product-valve-copy {
-  visibility: hidden;
-  position: absolute;
-  inset-inline-end: 0;
-  z-index: 2;
-  pointer-events: none;
-}
-.product-stage.is-scroll-led.is-valve-revealed .product-valve-copy {
-  visibility: visible;
-  opacity: var(--product-valve-copy-opacity, 0);
-  transform: translateY(var(--product-valve-copy-drop, 0px));
+@media (min-width: 40rem) {
+  .product-stage.is-scroll-led .product-copy-slot { inline-size: min(24rem, 48%) }
 }
 @media (min-width: 64rem) {
-  .product-copy h2, .product-cap-copy h3, .product-shape-copy h3, .product-valve-copy h3 { font-size: clamp(1.4rem, 2.8vw, 2.5rem) }
+  .product-copy-slot :is(h2, h3) { font-size: clamp(1.4rem, 2.8vw, 2.5rem) }
 }
+@media (max-width: 22rem) {
+  .product-stage.is-scroll-led .product-copy-slot { word-break: normal }
+  .product-stage.is-scroll-led .product-copy-slot p br { display: none }
+}
+@media (max-width: 25rem), (max-height: 38rem) {
+  .product-stage.is-scroll-led .product-copy-stack {
+    inset-block: .375rem;
+    inset-inline: calc((100% - 100cqw) / 2);
+    margin-inline-end: var(--product-nav-clearance);
+    gap: .25rem;
+  }
+  .product-stage.is-scroll-led .product-copy-slot { inline-size: min(44rem, 100%) }
+  .product-stage.is-scroll-led .product-copy-slot h3 { margin-block-end: .25rem }
+  .product-stage.is-scroll-led .product-copy p + p { margin-block-start: .25rem }
+}
+.product-navigation {
+  position: absolute;
+  z-index: 3;
+  inset-block: 0;
+  inset-inline-start: calc(var(--product-nav-axis, 0px) - 22px);
+  inline-size: 44px;
+  pointer-events: none;
+}
+.product-nav-trail, .product-nav-marker {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 50%;
+  pointer-events: none;
+}
+.product-nav-trail {
+  inset-block-start: var(--product-nav-trail-top, 0px);
+  inline-size: 3px;
+  block-size: var(--product-nav-trail-length, 0px);
+  translate: -50% 0;
+  background: linear-gradient(to bottom, transparent, #154daf);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.product-navigation.is-moving-up .product-nav-trail {
+  background: linear-gradient(to top, transparent, #154daf);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.product-nav-marker {
+  inset-block-start: var(--product-nav-marker-center, 0px);
+  inline-size: 9px;
+  block-size: 9px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #154daf;
+  box-shadow: var(--nocap-gauge-glow);
+}
+.product-nav-dot {
+  appearance: none;
+  position: absolute;
+  inset: var(--product-nav-center, 0px) 0 auto;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.product-nav-dot::before {
+  content: '';
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: #fff;
+}
+.product-nav-dot:focus-visible { outline: 1px solid currentColor; outline-offset: -10px; border-radius: 50% }
 @keyframes product-float {
   0%, 100% { transform: translateY(0) }
   25% { transform: translateY(-5px) }
@@ -471,44 +587,15 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   .product-model { animation: none }
 }
 
-/* Place the introduction around the product without moving the model. */
-.product-copy {
-  position: relative;
-  z-index: 2;
-  pointer-events: none;
-}
-.product-stage.is-scroll-led .product-copy {
-  inline-size: 100%;
-  max-inline-size: none;
-  padding-inline: var(--product-copy-side-gap);
-}
-.product-stage.is-scroll-led .product-copy h2,
-.product-stage.is-scroll-led .product-copy p {
-  max-inline-size: min(24rem, 75%);
-  margin-inline-start: auto;
-}
-.product-copy { text-align: end }
-.product-copy h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
-.product-stage.is-scroll-led .product-copy h2 { min-block-size: 2lh }
-@media (min-width: 64rem) { .product-copy h2 { font-size: clamp(1.4rem, 2.8vw, 2.5rem) } }
-.product-copy p + p { margin-block-start: 1lh }
-.product-stage.is-scroll-led .product-intro-description {
-  translate: 0 var(--product-intro-description-shift, 0px);
-}
-.product-stage.is-scroll-led :is(.product-cap-copy, .product-shape-copy, .product-valve-copy) {
-  inset-block-start: var(--product-heading-top, calc(clamp(4.5rem, 11svh, 7rem) + 24px));
-}
-.product-stage.is-scroll-led :is(.product-cap-copy, .product-shape-copy, .product-valve-copy) h3 {
-  min-block-size: 2lh;
-}
 .product-visual { --product-note-line: 2rem }
 .product-tap-note,
+.product-valve-note,
 .product-cap-note:is(figcaption) {
   inset-block-start: 0;
   inset-inline: calc(var(--product-note-line) + .35rem) auto;
   text-align: left;
 }
-.product-tap-note {
+.product-tap-note, .product-valve-note {
   inline-size: max-content;
   translate: var(--product-note-x, 0px) calc(var(--product-note-y, 0px) - 50%);
 }
@@ -522,16 +609,9 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 .product-tap-note::before,
 .product-valve-note::before { inset-block-start: 50% }
 .product-cap-note:is(figcaption)::before {
-  inset-block: auto 0;
+  inset-block: auto var(--product-note-text-bottom, 0px);
 }
-.product-valve-note {
-  inset-block-start: 0;
-  inset-inline: auto calc(100% + var(--product-note-line) + .35rem);
-  inline-size: max-content;
-  text-align: left;
-  translate: var(--product-note-x, 0px) calc(var(--product-note-y, 0px) - 50%);
-}
-.product-valve-note::before { inset-inline: calc(100% + .35rem) auto }
+.product-note-baseline { display: inline-block; inline-size: 0; block-size: 0; vertical-align: baseline }
 .product-stage.is-scroll-led.is-tap-note-visible[data-cap-hover="upper"] .product-tap-note {
   visibility: visible;
   transition-delay: 0s, 0s, 0s;
@@ -581,14 +661,17 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   }
 }
 
-.product-model {
+.product-visual {
   --product-intro-size-increase: .2;
-  --product-model-size: calc(130% * (1 + var(--product-intro-size-increase)));
+  --product-model-size-factor: calc(1.3 * (1 + var(--product-intro-size-increase)));
+}
+.product-model {
+  --product-model-size: calc(100% * var(--product-model-size-factor));
   width: calc(var(--product-model-size) * var(--valve-render-density));
   height: calc(var(--product-model-size) * var(--valve-render-density));
 }
 @media (min-width: 64rem) {
-  .product-model { --product-intro-size-increase: .56 }
+  .product-visual { --product-intro-size-increase: .56 }
 }
 .product-stage.is-branch-intro .product-model::part(default-progress-bar) { display: none }
 
@@ -696,7 +779,6 @@ footer { padding-block: 1.5rem }
   </defs>
 </svg>
 <div class="product-background-window" aria-hidden="true"><div class="product-intro-sand-base"></div></div>
-<div class="product-copy"><h2 id="product-title" aria-hidden="true"></h2><div class="product-intro-description"><p>조금이라도 더 여유롭고 싶은 아침.</p><p>복잡한 스킨케어 대신, NOCAP과 함께 간편하고 상쾌한 하루를 시작해요.</p></div></div>
 <figure class="product-visual">
   <model-viewer class="product-model" src="NOCAP_product_current.glb" environment-image="NOCAP_studio.hdr" tone-mapping="agx" exposure="1.569" poster="nocap-product.webp"
                 alt="NOCAP 올인원 모이스처 로션 제품의 3D 모델" camera-orbit="0deg 83deg auto"
@@ -705,11 +787,22 @@ footer { padding-block: 1.5rem }
   </model-viewer>
   <span class="product-cap-note product-tap-note">원터치 캡</span>
   <span class="product-cap-note product-valve-note">십자형 밸브</span>
-  <figcaption class="product-cap-note">아래를 향해 있는 입구.<br>뒤집을 필요 없이 바로 사용할 수 있어요.</figcaption>
+  <figcaption class="product-cap-note">아래를 향해 있는 입구.<br>뒤집을 필요 없이 바로 사용할 수 있어요.<span class="product-note-baseline" aria-hidden="true"></span></figcaption>
 </figure>
-<div class="product-cap-copy"><h3>가볍게 한 번, 톡.</h3><p>열고 닫는 번거로움 없이.<br>매일 반복하던 불필요한 과정은 덜어냈어요.</p></div>
-<div class="product-shape-copy"><h3>이름처럼 심플한 실루엣.</h3><p>부드러운 곡선과 군더더기 없는 형태.<br>매일 사용하는 순간을 생각하며 디자인 했어요.</p></div>
-<div class="product-valve-copy"><h3>뚜껑이 필요 없는 이유.</h3><p>누르는 힘만큼 로션을 덜어내는 십자형 밸브.<br>더 간편한 사용을 위해 작은 부분까지 섬세하게 설계했어요.</p></div>
+<div class="product-copy-stack">
+  <div class="product-copy-slot"><div class="product-copy"><h2 id="product-title" aria-hidden="true"></h2><div class="product-intro-description"><p>조금이라도 더 여유롭고 싶은 아침.</p><p>복잡한 스킨케어 대신, NOCAP과 함께 간편하고 상쾌한 하루를 시작해요.</p></div></div></div>
+  <div class="product-copy-slot"><div class="product-cap-copy"><h3>가볍게 한 번, 톡</h3><p>열고 닫는 번거로움 없이.<br> 매일 반복하던 불필요한 과정은 덜어냈어요.</p></div></div>
+  <div class="product-copy-slot"><div class="product-shape-copy"><h3>이름처럼 심플한 실루엣</h3><p>부드러운 곡선과 군더더기 없는 형태.<br> 매일 사용하는 순간을 생각하며 디자인 했어요.</p></div></div>
+  <div class="product-copy-slot"><div class="product-valve-copy"><h3>뚜껑이 필요 없는 이유</h3><p>누르는 힘만큼 로션을 덜어내는 십자형 밸브.<br> 더 간편한 사용을 위해 작은 부분까지 섬세하게 설계했어요.</p></div></div>
+</div>
+<nav class="product-navigation" aria-label="제품 소개 영역" hidden>
+  <span class="product-nav-trail" aria-hidden="true"></span>
+  <span class="product-nav-marker" aria-hidden="true"></span>
+  <button class="product-nav-dot" type="button" aria-label="1영역"></button>
+  <button class="product-nav-dot" type="button" aria-label="2영역"></button>
+  <button class="product-nav-dot" type="button" aria-label="3영역"></button>
+  <button class="product-nav-dot" type="button" aria-label="4영역"></button>
+</nav>
 </div>
 </div>
 <div class="why">
@@ -1054,11 +1147,42 @@ footer { padding-block: 1.5rem }
   const product = document.querySelector('#product');
   const productModel = product.querySelector('.product-model');
   const productVisual = product.querySelector('.product-visual');
-  const productCopy = product.querySelector('.product-copy');
-  const productIntroDescription = productCopy.querySelector('.product-intro-description');
-  const productIntroHeading = productCopy.querySelector('h2');
+  const productCopyStack = product.querySelector('.product-copy-stack');
+  const productCopySlots = [...productCopyStack.children];
+  const productNavigation = product.querySelector('.product-navigation');
+  const productNavDots = [...productNavigation.querySelectorAll('button')];
+  let productNavCenters = [];
+  const productTrailDelay = 260;
+  let productNavPosition = null;
+  let productTrailFrame = 0;
+  let productTrailSamples = [];
+  let productTrailDirection = 1;
+  let productNavLastMoved = 0;
+  const valveCopySlot = productCopySlots.at(-1);
+  const valveRearSlot = valveCopySlot.cloneNode(true);
+  valveRearSlot.classList.add('product-valve-rear');
+  valveRearSlot.setAttribute('aria-hidden', 'true');
+  valveRearSlot.inert = true;
+  const valveRearCopy = valveRearSlot.firstElementChild;
   const productView = product.querySelector('.product-view');
   const productStage = product.querySelector('.product-stage');
+  productStage.append(valveRearSlot);
+
+  function alignValveRearCopy() {
+    const stageRect = productStage.getBoundingClientRect();
+    const slotRect = valveCopySlot.getBoundingClientRect();
+    valveRearSlot.style.insetBlockStart = (slotRect.top - stageRect.top) + 'px';
+    valveRearSlot.style.insetInlineStart = (slotRect.left - stageRect.left) + 'px';
+    valveRearSlot.style.inlineSize = slotRect.width + 'px';
+  }
+
+  const valveCopyResize = new ResizeObserver(() => {
+    alignValveRearCopy();
+    measureProductNavigation();
+  });
+  valveCopyResize.observe(productStage);
+  for (const slot of productCopySlots) valveCopyResize.observe(slot);
+  document.fonts.ready.then(measureProductNavigation);
   const sections = [...product.parentElement.querySelectorAll(':scope > section')];
   let currentSection = 0;
   const lightOverlay = document.querySelector('.hero-light-overlay');
@@ -1082,20 +1206,25 @@ footer { padding-block: 1.5rem }
   const capOrbit = { phase: '', angle: null, current: 0, target: 0, frame: 0, time: 0 };
   let projectCapCenter = () => null;
 
-  function productViewProgress() {
-    if (reducedMotion.matches) return 0;
+  function productPhaseTravel() {
     // Measure scroll in units of the first product transition.
     const phases = Number(getComputedStyle(productView).getPropertyValue('--product-scroll-phases')) || 1;
-    const travel = (productView.offsetHeight - productStage.offsetHeight) / phases;
+    return (productView.offsetHeight - productStage.offsetHeight) / phases;
+  }
+
+  function productViewProgress() {
+    if (reducedMotion.matches) return 0;
+    const travel = productPhaseTravel();
     if (travel <= 0) return 0;
     return Math.max(0, -productView.getBoundingClientRect().top / travel);
   }
 
   function setProductOrbit(yaw, pitch = 0) {
-    const overviewPitch = 83 - productRevealBlend * (71 - 64 * productShapeBlend);
-    const cameraPitch = overviewPitch + (168 - overviewPitch) * productValveBlend + pitch * (1 - 0.75 * productValveBlend);
+    const [capView, shapeView, valveView] = productComposition;
+    const overviewPitch = 83 - capView * (71 - 64 * shapeView);
+    const cameraPitch = overviewPitch + (168 - overviewPitch) * valveView + pitch * (1 - 0.75 * valveView);
     const axialYaw = capOrbit.phase === 'upper' ? capOrbit.current : capOrbit.phase === 'valve' ? -capOrbit.current : 0;
-    const cameraYaw = yaw + axialYaw + (productShapeSpin - 48) * productShapeBlend * productRevealBlend * (1 - productValveBlend);
+    const cameraYaw = yaw + axialYaw + (productShapeSpin - 48) * shapeView * capView * (1 - valveView);
     productModel.setAttribute('camera-orbit', `${cameraYaw}deg ${cameraPitch}deg auto`);
     productModel.jumpCameraToGoal();
   }
@@ -1239,15 +1368,10 @@ footer { padding-block: 1.5rem }
       return Math.max(-1, Math.min(1, ratio)) * limit;
     };
     const inShapePhase = productStage.classList.contains('is-cap-note-visible');
-    if (inShapePhase) {
-      const stage = productStage.getBoundingClientRect();
-      const dy = event.clientY - (stage.top + stage.height / 2);
-      const offset = -16 * Math.max(-1, Math.min(1, dy / (stage.height / 2)));
-      productStage.style.setProperty('--product-shape-pointer-offset', offset + 'px');
-    }
     const direction = inShapePhase ? 1 : -1;
+    const yawLimit = inShapePhase ? 155 : introPhase ? 42 : 180;
     aimProduct(
-      -proportionalAngle(x, xRange, introPhase ? 42 : 180),
+      -proportionalAngle(x, xRange, yawLimit),
       direction * proportionalAngle(y, yRange, introPhase ? 12 : 40)
     );
   });
@@ -1259,8 +1383,36 @@ footer { padding-block: 1.5rem }
     lower: product.querySelector('figcaption.product-cap-note'),
     valve: product.querySelector('.product-valve-note')
   };
+  const noteBaseline = productNotes.lower.querySelector('.product-note-baseline');
+  const noteTextMetrics = document.createElement('canvas').getContext('2d');
+
+  function alignLowerNoteLine() {
+    const text = noteBaseline.previousSibling;
+    const range = document.createRange();
+    range.setStart(text, text.length - 1);
+    range.setEnd(text, text.length);
+    const lastLineTop = range.getBoundingClientRect().top;
+    let start = text.length - 1;
+    while (start > 0) {
+      range.setStart(text, start - 1);
+      if (range.getBoundingClientRect().top !== lastLineTop) break;
+      start--;
+    }
+    const style = getComputedStyle(productNotes.lower);
+    noteTextMetrics.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const descent = noteTextMetrics.measureText(text.data.slice(start)).actualBoundingBoxDescent;
+    const textBottom = noteBaseline.getBoundingClientRect().top + descent;
+    const offset = productNotes.lower.getBoundingClientRect().bottom - textBottom;
+    productNotes.lower.style.setProperty('--product-note-text-bottom', offset + 'px');
+  }
+
+  const noteResize = new ResizeObserver(alignLowerNoteLine);
+  noteResize.observe(productNotes.lower);
+  document.fonts.ready.then(alignLowerNoteLine);
+
   let productNotePointer = null;
   let productNoteFrame = 0;
+  let productValveLightStrength = 0;
   let updateValveLighting = () => {};
   let getRecessedValveHit = () => null;
   let scheduleProductShimmer = () => {};
@@ -1405,7 +1557,7 @@ footer { padding-block: 1.5rem }
     const originalEnvironment = scene.environmentIntensity;
     const cameraRelativeOffset = new Vector3();
     updateValveLighting = () => {
-      const strength = Math.max(0, (productValveBlend - 0.45) / 0.55);
+      const strength = productValveLightStrength;
       if (!strength && !key.intensity) return;
       scene.environmentIntensity = originalEnvironment * (1 - 0.48 * strength);
       key.intensity = 2.1 * strength;
@@ -1487,7 +1639,6 @@ footer { padding-block: 1.5rem }
 
   product.addEventListener('pointerleave', () => {
     productNotePointer = null;
-    productStage.style.removeProperty('--product-shape-pointer-offset');
     productStage.dataset.capHover = '';
     productStage.dataset.valveZoom = 'false';
     if (capOrbit.phase) {
@@ -1521,9 +1672,10 @@ footer { padding-block: 1.5rem }
   let productShapeBlend = 0;
   let productShapeSpin = 0;
   let productValveBlend = 0;
+  let productComposition = [0, 0, 0];
   const productDetailCopies = [
-    { name: 'cap', element: product.querySelector('.product-cap-copy'), start: 1.55, travel: 0.85, progress: 0, target: 0, drop: 0, end: 0 },
-    { name: 'shape', element: product.querySelector('.product-shape-copy'), start: 3.1, travel: 0.85, progress: 0, target: 0, drop: 0, end: 0 }
+    { start: 1.55, travel: 0.85, progress: 0, target: 0 },
+    { start: 3.1, travel: 0.85, progress: 0, target: 0 }
   ];
   let productShapeVisited = false;
   let productRevealProgress = 0;
@@ -1531,32 +1683,62 @@ footer { padding-block: 1.5rem }
   let productRevealFrame = 0;
   let previousRevealTime = 0;
   let previousProductScroll = 0;
-  let productCopyScrollDrop = 0;
-  let productCopyTravel = 0;
-  const valveCopyExit = { element: product.querySelector('.product-valve-copy'), start: 4.7, travel: 0.85, progress: 0, target: 0, drop: 0, end: 0 };
-  const exitingCopies = [...productDetailCopies, valveCopyExit];
+  const copyTransitions = [
+    { start: 0.5, travel: 0.85, entranceThreshold: 0.35 },
+    ...productDetailCopies.map(({ start, travel }) => ({ start, travel, entranceThreshold: 0.45 }))
+  ];
 
-  function renderProductDetail(detail, entrance) {
-    const exit = detail.progress ** 2 * (3 - 2 * detail.progress);
-    const opacity = entrance * (1 - exit);
-    const drop = detail.drop + (detail.end - detail.drop) * exit - (1 - entrance) * 20;
-    productStage.classList.toggle('is-' + detail.name + '-revealed', opacity > 0);
-    productStage.style.setProperty('--product-' + detail.name + '-opacity', opacity);
-    productStage.style.setProperty('--product-' + detail.name + '-offset', drop + 'px');
+  function renderProductCopies(viewProgress) {
+    const phases = copyTransitions.map(({ start, travel }) =>
+      Math.max(0, Math.min(1, (viewProgress - start) / travel))
+    );
+    const eased = phases.map(progress => progress ** 2 * (3 - 2 * progress));
+    productValveLightStrength = eased.at(-1);
+    let activeIndex = 0;
+    let strongestOpacity = -1;
+    productCopySlots.forEach((slot, index) => {
+      const copy = slot.firstElementChild;
+      const previous = copyTransitions[index - 1];
+      const next = productCopySlots[index + 1];
+      const entrance = previous
+        ? Math.max(0, Math.min(1, (eased[index - 1] - previous.entranceThreshold) /
+          (1 - previous.entranceThreshold) * 1.65))
+        : 1;
+      const exit = eased[index] ?? 0;
+      const gap = next ? next.offsetTop - slot.offsetTop - slot.offsetHeight : 0;
+      const travel = Math.max(0, Math.min(48, gap / 2));
+      const midpoint = travel * (phases[index] ?? 0) / 2;
+      const drop = midpoint + (travel - midpoint) * exit - (next && index ? (1 - entrance) * Math.min(20, travel / 2) : 0);
+      const opacity = entrance * (1 - exit);
+      if (opacity > strongestOpacity) {
+        activeIndex = index;
+        strongestOpacity = opacity;
+      }
+      copy.style.setProperty('--copy-opacity', opacity);
+      copy.style.setProperty('--copy-offset', drop + 'px');
+      if (slot === valveCopySlot) {
+        valveRearCopy.style.setProperty('--copy-opacity', opacity);
+        valveRearCopy.style.setProperty('--copy-offset', drop + 'px');
+      }
+      slot.setAttribute('aria-hidden', String(opacity === 0));
+      const heading = copy.querySelector('h3');
+      if (heading) {
+        // Give the letters the full transition to settle while the group fades in.
+        heading.dataset.assemblyProgress = phases[index - 1];
+        heading.dispatchEvent(new Event('productcopyprogress'));
+      }
+    });
+    return activeIndex;
   }
 
   function updateProductDetail(detail, viewProgress) {
-    const center = detail.element.offsetTop + detail.element.offsetHeight / 2;
-    detail.end = Math.max(0, window.innerHeight / 2 - center);
-    const midpoint = detail.end / 2;
     const progress = Math.max(0, Math.min(1, (viewProgress - detail.start) / detail.travel));
-    detail.drop = midpoint * progress;
     detail.target = progress === 1 ? 1 : 0;
   }
 
   function productRevealIsMoving() {
     return productRevealProgress !== productRevealTarget ||
-      exitingCopies.some(detail => detail.progress !== detail.target);
+      productDetailCopies.some(detail => detail.progress !== detail.target);
   }
 
   function productShapeIsSpinning() {
@@ -1568,25 +1750,16 @@ footer { padding-block: 1.5rem }
   function renderProductReveal() {
     const progress = productRevealProgress;
     productRevealBlend = progress * progress * (3 - 2 * progress);
-    const drop = productCopyScrollDrop + (productCopyTravel - productCopyScrollDrop) * productRevealBlend;
-    productStage.style.setProperty('--product-copy-drop', drop + 'px');
-    productStage.style.setProperty('--product-copy-opacity', 1 - productRevealBlend);
     const introWeight = 1 - productRevealBlend;
     const modelCenter = productVisual.offsetTop + productVisual.offsetHeight / 2;
     productStage.style.setProperty('--product-intro-background-opacity', introWeight);
     productStage.classList.toggle('is-branch-intro', introWeight > 0.5);
-    const headingTop = productCopy.offsetTop + productIntroHeading.offsetTop;
-    productStage.style.setProperty('--product-heading-top', headingTop + 'px');
-    const descriptionTop = productCopy.offsetTop + productIntroDescription.offsetTop;
-    const descriptionShift = headingTop - descriptionTop;
-    productStage.style.setProperty('--product-intro-description-shift', descriptionShift + 'px');
     const [cap, shape] = productDetailCopies;
     productShapeBlend = cap.progress ** 2 * (3 - 2 * cap.progress);
-    renderProductDetail(cap, Math.max(0, (productRevealBlend - 0.35) / 0.65));
-    renderProductDetail(shape, Math.max(0, (productShapeBlend - 0.45) / 0.55) * productRevealBlend);
     productValveBlend = shape.progress ** 2 * (3 - 2 * shape.progress) * productShapeBlend * productRevealBlend;
     const capWeight = productRevealBlend * (1 - productShapeBlend);
-    const lowerOffset = 36 * (capWeight + productValveBlend);
+    const [capView, shapeView, valveView] = productComposition;
+    const lowerOffset = 36 * (capView * (1 - shapeView) + valveView);
     productStage.style.setProperty('--product-center-offset', (productStage.clientHeight / 2 - modelCenter + lowerOffset) + 'px');
     const shapeWeight = productRevealBlend * productShapeBlend - productValveBlend;
     const tapNoteOpacity = Math.max(0, (capWeight - 0.55) / 0.45);
@@ -1598,22 +1771,16 @@ footer { padding-block: 1.5rem }
     if (productNotePointer) scheduleProductCapNote();
     // Resize the actual WebGL viewport before zooming, not just its rendered pixels.
     productStage.style.setProperty('--product-valve-render-density', 1 + 0.8 * productValveBlend);
+    productStage.style.setProperty('--product-valve-position-blend', valveView);
     const backgroundStep = productRevealBlend * (1 + productShapeBlend) + productValveBlend;
     productStage.style.setProperty('--product-background-drift', (6 * backgroundStep) + 'px');
     const valveOpacity = Math.max(0, (productValveBlend - 0.45) / 0.55);
     productStage.classList.toggle('is-valve-revealed', valveOpacity > 0);
-    if (!productStage.classList.contains('is-cap-note-visible')) {
-      productStage.style.removeProperty('--product-shape-pointer-offset');
-    }
     setCapOrbitPhase();
     updateValveLighting();
     scheduleProductShimmer();
-    const valveExit = valveCopyExit.progress ** 2 * (3 - 2 * valveCopyExit.progress);
-    const valveDrop = valveCopyExit.drop + (valveCopyExit.end - valveCopyExit.drop) * valveExit;
     productStage.style.setProperty('--product-valve-opacity', valveOpacity);
-    productStage.style.setProperty('--product-valve-copy-opacity', valveOpacity * (1 - valveExit));
-    productStage.style.setProperty('--product-valve-copy-drop', valveDrop + 'px');
-    productStage.style.setProperty('--product-model-roll', (-5 * productShapeBlend * productRevealBlend * (1 - productValveBlend)) + 'deg');
+    productStage.style.setProperty('--product-model-roll', (-5 * shapeView * capView * (1 - valveView)) + 'deg');
     if (productIntroFinished && !transitionRunning && !orbitFrame) {
       setProductOrbit(productOrbit.yaw, productOrbit.pitch);
     }
@@ -1624,14 +1791,14 @@ footer { padding-block: 1.5rem }
     const step = elapsed / 850;
     const revealMoving = productRevealIsMoving();
     if (productShapeIsSpinning()) {
-      productShapeSpin -= elapsed * 0.06;
+      productShapeSpin -= elapsed * 0.078;
       if (productShapeSpin < -180) productShapeSpin += 360;
     }
     previousRevealTime = now;
     productRevealProgress = productRevealTarget
       ? Math.min(1, productRevealProgress + step)
       : Math.max(0, productRevealProgress - step);
-    for (const detail of exitingCopies) {
+    for (const detail of productDetailCopies) {
       detail.progress = detail.target ? Math.min(1, detail.progress + step) : Math.max(0, detail.progress - step);
     }
     if (revealMoving) {
@@ -1652,23 +1819,30 @@ footer { padding-block: 1.5rem }
     if (!motionEnabled || product.hidden) {
       cancelAnimationFrame(productRevealFrame);
       productRevealFrame = productRevealProgress = productRevealTarget = 0;
-      productCopyScrollDrop = productShapeBlend = productShapeSpin = 0;
+      productShapeBlend = productShapeSpin = 0;
+      productComposition = [0, 0, 0];
+      productValveLightStrength = 0;
+      for (const slot of productCopySlots) slot.removeAttribute('aria-hidden');
       productShapeVisited = false;
-      for (const detail of exitingCopies) detail.progress = detail.target = detail.drop = 0;
+      for (const detail of productDetailCopies) detail.progress = detail.target = 0;
       renderProductReveal();
+      updateProductNavigation();
       return;
     }
 
     const viewProgress = productViewProgress();
-    for (const detail of exitingCopies) updateProductDetail(detail, viewProgress);
+    // Reframe during the outgoing copy fade, ahead of the annotation transition.
+    productComposition = copyTransitions.map(({ start, travel }) => {
+      const phase = Math.max(0, Math.min(1, (viewProgress - start) / (travel * 0.86)));
+      return phase * phase * (3 - 2 * phase);
+    });
+    const activeCopy = renderProductCopies(viewProgress);
+    updateProductNavigation(viewProgress, activeCopy);
+    alignValveRearCopy();
+    for (const detail of productDetailCopies) updateProductDetail(detail, viewProgress);
     if (viewProgress > productDetailCopies[0].start) productShapeVisited = true;
     else if (viewProgress < 1) productShapeVisited = false;
     const progress = Math.min(1, viewProgress);
-    const descriptionCenter = productCopy.offsetTop + productIntroHeading.offsetTop + productIntroDescription.offsetHeight / 2;
-    productCopyTravel = Math.max(0, window.innerHeight / 2 - descriptionCenter);
-    const midpoint = productCopyTravel / 2;
-    const drop = progress * midpoint;
-    productCopyScrollDrop = drop;
     const scroll = window.scrollY;
     if (productShapeVisited) productRevealTarget = 1;
     else if (scroll < previousProductScroll || progress < 1) productRevealTarget = 0;
@@ -1681,11 +1855,275 @@ footer { padding-block: 1.5rem }
     productRevealFrame = requestAnimationFrame(animateProductReveal);
   }
 
+  const productCopyStops = [0, ...copyTransitions.map(({ start, travel }) => start + travel + 0.05)];
+  let productCopyMove = null;
+
+  function measureProductNavigation() {
+    if (product.hidden) return;
+    const stage = productStage.getBoundingClientRect();
+    const slots = productCopySlots.map(slot => slot.getBoundingClientRect());
+    const markerRadius = productNavigation.querySelector('.product-nav-marker').offsetWidth / 2 || 4.5;
+    const axis = Math.max(...slots.map(slot => slot.right)) + markerRadius + 30;
+    productNavigation.style.setProperty('--product-nav-axis', (axis - stage.left) + 'px');
+    document.documentElement.style.setProperty('--nocap-gauge-axis', (product.getBoundingClientRect().right - axis) + 'px');
+    const centers = slots.map(slot => slot.top - stage.top + slot.height / 2);
+    if (centers.every((center, index) => Math.abs(center - productNavCenters[index]) < .01)) return;
+    productNavCenters = centers;
+    productNavDots.forEach((dot, index) => {
+      dot.style.setProperty('--product-nav-center', productNavCenters[index] + 'px');
+    });
+    resetProductNavTrail();
+    updateProductView();
+    if (productCopyMove && productNavPosition !== null) {
+      productCopyMove.markerStart = { position: productNavPosition, time: performance.now() };
+    }
+  }
+
+  function updateProductNavigation(viewProgress = 0, activeCopy = 0) {
+    const bounds = productView.getBoundingClientRect();
+    const stage = productStage.getBoundingClientRect();
+    const visible = !product.hidden && productNavCenters.length > 0 && (reducedMotion.matches
+      ? stage.bottom > 0 && stage.top < window.innerHeight
+      : bounds.top <= 1 && bounds.bottom >= stage.height - 1);
+    productNavigation.hidden = !visible;
+    if (!visible) {
+      resetProductNavTrail();
+      return;
+    }
+
+    const first = productNavCenters[0];
+    const last = productNavCenters.at(-1);
+    let position;
+    if (reducedMotion.matches) {
+      position = Math.max(first, Math.min(last, window.innerHeight / 2 - stage.top));
+      activeCopy = productNavCenters.reduce((closest, point, index) =>
+        Math.abs(point - position) < Math.abs(productNavCenters[closest] - position) ? index : closest, 0);
+    } else {
+      const start = Math.min(productCopyStops.length - 2, productCopyStops.findLastIndex(stop => viewProgress >= stop));
+      const fraction = Math.min(1, (viewProgress - productCopyStops[start]) / (productCopyStops[start + 1] - productCopyStops[start]));
+      position = productNavCenters[start] + fraction * (productNavCenters[start + 1] - productNavCenters[start]);
+    }
+
+    productNavDots.forEach((dot, index) => {
+      if (index === activeCopy) dot.setAttribute('aria-current', 'step');
+      else dot.removeAttribute('aria-current');
+    });
+    if (!productCopyMove || productNavPosition === null) moveProductNavMarker(position);
+  }
+
+  function resetProductNavTrail() {
+    if (productTrailFrame) cancelAnimationFrame(productTrailFrame);
+    productTrailFrame = 0;
+    productNavPosition = null;
+    productTrailSamples = [];
+  }
+
+  function drawProductNavTrail(marker, tail) {
+    productNavigation.style.setProperty('--product-nav-marker-center', marker + 'px');
+    productNavigation.style.setProperty('--product-nav-trail-top', Math.min(marker, tail) + 'px');
+    productNavigation.style.setProperty('--product-nav-trail-length', Math.abs(marker - tail) + 'px');
+  }
+
+  function animateProductNavTrail(now) {
+    const marker = productNavPosition;
+    const previous = productTrailSamples.at(-1);
+    if (Math.abs(marker - previous.position) > .01) {
+      productTrailDirection = Math.sign(marker - previous.position);
+      productNavLastMoved = now;
+    }
+    productTrailSamples.push({ time: now, position: marker });
+
+    // Replay the marker's earlier position so the tail keeps moving when the marker stops.
+    const tailTime = now - productTrailDelay;
+    while (productTrailSamples.length > 1 && productTrailSamples[1].time <= tailTime) {
+      productTrailSamples.shift();
+    }
+    const [before, after] = productTrailSamples;
+    const fraction = after ? Math.max(0, (tailTime - before.time) / (after.time - before.time)) : 0;
+    const delayed = after ? before.position + (after.position - before.position) * fraction : before.position;
+    const tail = productTrailDirection > 0 ? Math.min(marker, delayed) : Math.max(marker, delayed);
+    const moving = now - productNavLastMoved < productTrailDelay;
+
+    productNavigation.classList.toggle('is-moving-up', productTrailDirection < 0);
+    drawProductNavTrail(marker, moving ? tail : marker);
+    productTrailFrame = moving ? requestAnimationFrame(animateProductNavTrail) : 0;
+  }
+
+  function moveProductNavMarker(position) {
+    const previous = productNavPosition;
+    productNavPosition = position;
+    if (reducedMotion.matches || previous === null) {
+      if (productTrailFrame) cancelAnimationFrame(productTrailFrame);
+      productTrailFrame = 0;
+      drawProductNavTrail(position, position);
+    } else if (!productTrailFrame && Math.abs(position - previous) > .01) {
+      const now = performance.now();
+      productTrailSamples = [{ time: now - productTrailDelay, position: previous }, { time: now, position: previous }];
+      productNavLastMoved = now;
+      productTrailFrame = requestAnimationFrame(animateProductNavTrail);
+    }
+  }
+
+  function cancelProductNavigationMove() {
+    if (!productCopyMove?.navigation) return false;
+    cancelAnimationFrame(productCopyMove.frame);
+    productCopyMove = null;
+    return true;
+  }
+
+  productNavDots.forEach((dot, index) => {
+    dot.addEventListener('click', () => {
+      if (productNavigation.hidden) return;
+      if (reducedMotion.matches) {
+        const center = productCopySlots[index].getBoundingClientRect();
+        window.scrollBy({ top: center.top + center.height / 2 - window.innerHeight / 2, behavior: 'instant' });
+        return;
+      }
+      const from = productViewProgress();
+      const to = productCopyStops[index];
+      if (productCopyMove) cancelAnimationFrame(productCopyMove.frame);
+      productCopyMove = null;
+      if (Math.abs(from - to) < .004) return;
+      const distance = Math.abs(to - from) / productCopyStops.at(-1);
+      productCopyMove = {
+        navigation: true,
+        to: index,
+        segments: [{ from, to, start: 0, end: 600 + 600 * Math.min(1, distance) }],
+        started: performance.now()
+      };
+      productCopyMove.frame = requestAnimationFrame(animateProductCopyMove);
+    });
+    dot.addEventListener('keydown', event => {
+      const next = { ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: productNavDots.length - 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      productNavDots[Math.min(productNavDots.length - 1, Math.max(0, next))].focus({ preventScroll: true });
+    });
+  });
+  let lastProductWheelTime = -Infinity;
+  let lastProductWheelDirection = 0;
+
+  function animateProductCopyMove(now) {
+    const move = productCopyMove;
+    const elapsed = now - move.started;
+    if (productNavPosition !== null && !productNavigation.hidden) {
+      // Keep the marker linear while the content retains its existing easing.
+      const start = move.markerStart ??= { position: productNavPosition, time: move.started };
+      const end = move.started + move.segments.at(-1).end;
+      const fraction = start.time < end ? Math.min(1, Math.max(0, (now - start.time) / (end - start.time))) : 1;
+      moveProductNavMarker(start.position + (productNavCenters[move.to] - start.position) * fraction);
+    }
+    const segment = move.segments.find(({ end }) => elapsed < end);
+    const fraction = segment ? (elapsed - segment.start) / (segment.end - segment.start) : 1;
+    const eased = move.navigation ? fraction * fraction * (3 - 2 * fraction) : fraction;
+    const progress = segment ? segment.from + (segment.to - segment.from) * eased : productCopyStops[move.to];
+    const travel = productPhaseTravel();
+    window.scrollTo({
+      top: window.scrollY + productView.getBoundingClientRect().top + progress * travel,
+      behavior: 'instant'
+    });
+    if (segment) move.frame = requestAnimationFrame(animateProductCopyMove);
+    else productCopyMove = null;
+  }
+
+  function moveProductCopy(from, to) {
+    const progress = productViewProgress();
+    const heading = productCopySlots[Math.max(from, to)].querySelector('h3');
+    const assemblyDuration = Math.max(0, ...(heading?.getAnimations({ subtree: true }) ?? [])
+      .map(animation => animation.effect.getComputedTiming().endTime));
+    const destination = productCopyStops[to];
+    const transition = copyTransitions[Math.min(from, to)];
+    const fullDistance = Math.abs(destination - productCopyStops[from]);
+    const playbackRate = to < from ? 2.45 : 1.65;
+    const timePerPhase = (850 + assemblyDuration) / (fullDistance * playbackRate);
+    const lower = Math.min(progress, destination);
+    const upper = Math.max(progress, destination);
+    const clampToMove = value => Math.min(upper, Math.max(lower, value));
+    const exitStart = clampToMove(transition.start);
+    const exitEnd = clampToMove(transition.start + transition.travel);
+    const points = [lower, exitStart, exitEnd, upper];
+    if (destination < progress) points.reverse();
+    let elapsed = 0;
+    const segments = points.slice(1).map((point, index) => {
+      const previous = points[index];
+      const start = elapsed;
+      // Move faster through the holds than through the text transition.
+      elapsed += Math.abs(point - previous) * timePerPhase / (index === 1 ? 1 : 3.5);
+      return { from: previous, to: point, start, end: elapsed };
+    });
+    if (productCopyMove) cancelAnimationFrame(productCopyMove.frame);
+    productCopyMove = { fromIndex: from, to, segments, started: performance.now() };
+    productCopyMove.frame = requestAnimationFrame(animateProductCopyMove);
+  }
+
+  function handleProductCopyInput(direction, repeated = false) {
+    if (reducedMotion.matches || product.hidden || transitionRunning) return false;
+    const bounds = productView.getBoundingClientRect();
+    if (bounds.top > 1 || bounds.bottom < productStage.offsetHeight - 1) return false;
+
+    if (productCopyMove) {
+      const { fromIndex, to } = productCopyMove;
+      if (direction < 0 && to > fromIndex) moveProductCopy(to, fromIndex);
+      return true;
+    }
+
+    const progress = productViewProgress();
+    const current = productCopyStops.findLastIndex(stop => progress >= stop - .02);
+    const betweenStops = current < productCopyStops.length - 1 && progress > productCopyStops[current] + .02;
+    const next = direction > 0 ? current + 1 : betweenStops ? current : current - 1;
+    if (repeated) return true;
+    if (next < 0 || next >= productCopyStops.length) return false;
+    const from = next === current ? current + 1 : current;
+    moveProductCopy(from, next);
+    return true;
+  }
+
+  window.addEventListener('wheel', event => {
+    if (!event.cancelable || event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    const direction = Math.sign(event.deltaY);
+    const now = performance.now();
+    const repeated = direction === lastProductWheelDirection && now - lastProductWheelTime < 120;
+    lastProductWheelDirection = direction;
+    lastProductWheelTime = now;
+    const interrupted = cancelProductNavigationMove();
+    if (handleProductCopyInput(direction, repeated && !interrupted)) event.preventDefault();
+  }, { passive: false });
+
+  let productTouchStart = null;
+  let productTouchHandled = false;
+  productView.addEventListener('touchstart', event => {
+    productTouchStart = event.touches.length === 1 ? event.touches[0] : null;
+    productTouchHandled = false;
+  }, { passive: true });
+  productView.addEventListener('touchmove', event => {
+    if (!productTouchStart || event.touches.length !== 1 || !event.cancelable) return;
+    const touch = event.touches[0];
+    const delta = productTouchStart.clientY - touch.clientY;
+    if (Math.abs(delta) <= Math.abs(productTouchStart.clientX - touch.clientX)) return;
+    if (!productTouchHandled) {
+      cancelProductNavigationMove();
+      productTouchHandled = handleProductCopyInput(Math.sign(delta));
+    }
+    if (productTouchHandled) event.preventDefault();
+  }, { passive: false });
+
+  product.addEventListener('keydown', event => {
+    if (event.target !== product || event.ctrlKey || event.altKey || event.metaKey) return;
+    const direction = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[event.key];
+    if (direction && handleProductCopyInput(direction, event.repeat)) event.preventDefault();
+  });
+
+  reducedMotion.addEventListener('change', () => {
+    if (productCopyMove) cancelAnimationFrame(productCopyMove.frame);
+    productCopyMove = null;
+  });
+
   window.addEventListener('scroll', advanceSections, { passive: true });
   window.addEventListener('hashchange', advanceSections);
 
-  document.querySelector('.site-logo').addEventListener('click', event => {
-    if (currentSection === 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const siteLogo = document.querySelector('.site-logo');
+  siteLogo.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     history.scrollRestoration = 'manual';
     history.replaceState(history.state, '', '#top');
@@ -1976,6 +2414,8 @@ footer { padding-block: 1.5rem }
     const heroTop = hero.getBoundingClientRect().top;
     const pageTravel = Math.max(0, -heroTop);
     const progress = sceneReady ? 1 : Math.min(1, Math.max(pageTravel / distance, wheelProgress));
+    siteLogo.style.setProperty('--hero-logo-opacity', progress);
+    hero.classList.toggle('is-logo-revealed', progress > 0);
     const passage = Math.min(1, progress / 0.76);
     const stageOpacity = Math.max(0, Math.min(1, (progress - 0.64) / 0.36));
     hero.style.setProperty('--intro-scale', 1 + 9 * passage ** 2);
@@ -2014,19 +2454,8 @@ footer { padding-block: 1.5rem }
     requestAnimationFrame(advance);
   }
 
-  const introTitles = [...intro.querySelectorAll('.label, h1')];
-  function startHeroAfterTypography() {
-    if (hero.hidden || sceneReady || introPlaying) return;
-    if (reducedMotion.matches || introTitles.every(title => title.dataset.assemblyComplete === 'true')) {
-      playWheelIntro();
-    }
-  }
-
-  intro.addEventListener('textassemblycomplete', startHeroAfterTypography);
-  reducedMotion.addEventListener('change', startHeroAfterTypography);
   hero.classList.add('has-scroll-intro');
   updateIntro();
-  startHeroAfterTypography();
   window.addEventListener('scroll', queueIntroUpdate, { passive: true });
   window.addEventListener('resize', queueIntroUpdate);
 
@@ -2039,7 +2468,8 @@ footer { padding-block: 1.5rem }
     const stageBounds = stage.getBoundingClientRect();
     const centerY = stageBounds.top + stageBounds.height / 2;
     const edgeInset = 12;
-    const clearance = bounds.right - sizeGauge.getBoundingClientRect().left + edgeInset;
+    const initialGaugeInset = parseFloat(getComputedStyle(hero).getPropertyValue('--gauge-inset'));
+    const clearance = initialGaugeInset + sizeGauge.offsetWidth + edgeInset;
     const safeScale = Math.max(propZoom.value, propZoom.target);
     const horizontalTravel = (bounds.width - prop.offsetWidth * safeScale) / 2 - clearance;
     const verticalRoom = vertical < 0 ? centerY - bounds.top : bounds.bottom - centerY;
