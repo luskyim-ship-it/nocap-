@@ -189,6 +189,9 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   transform-origin: 535px 518px;
 }
 .hero-target-cross {
+  transform-origin: 535px 518px;
+  rotate: var(--prop-spin, 0deg);
+  transition: rotate 300ms ease-out;
   fill: none;
   stroke: #ff852e;
   stroke-width: 4.5;
@@ -200,6 +203,17 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 }
 .hero-target-feedback.is-locked .hero-target-cross,
 .hero-prop:has(.hero-target-feedback.is-locked) .hero-target-ready { opacity: 1 }
+.hero-prop:has(.hero-target-feedback.is-locked) .hero-target-ready {
+  animation: hero-ready-heartbeat 1.65s cubic-bezier(.42, 0, .58, 1) infinite;
+}
+@keyframes hero-ready-heartbeat {
+  0%, 29%, 60%, 100% { scale: 1 }
+  15% { scale: 1.14 }
+  43% { scale: 1.09 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-prop:has(.hero-target-feedback.is-locked) .hero-target-ready { animation: none }
+}
 .hero-target-ready {
   position: absolute;
   top: calc(100% + 8px);
@@ -207,7 +221,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   z-index: 4;
   translate: -50% 0;
   pointer-events: none;
-  font: 850 clamp(13px, 1.5vw, 19px)/1.12 "Arial Rounded MT Bold", Pretendard, system-ui, sans-serif;
+  font: 850 clamp(26px, 3vw, 38px)/1.12 "Arial Rounded MT Bold", Pretendard, system-ui, sans-serif;
   letter-spacing: .035em;
   color: #ff852e;
 }
@@ -332,7 +346,10 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   width: min(100%, 30rem);
   height: clamp(16rem, 48svh, 29rem);
   margin: 0 auto;
-  translate: calc(var(--product-intro-shift, 0px) + var(--product-shape-shift, 0px)) calc(var(--product-intro-lift, 0px) + var(--product-valve-lift, 0px) + var(--product-shape-lift, 0px));
+  translate: 0 var(--product-center-offset, 0px);
+}
+.product-stage.is-cap-note-visible .product-visual {
+  translate: 0 calc(var(--product-center-offset, 0px) + var(--product-shape-pointer-offset, 0px));
 }
 .product-cap-note {
   opacity: 0;
@@ -373,6 +390,26 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   rotate: var(--product-model-roll, 0deg);
   filter: brightness(1.075) url(#product-water-reflection);
 }
+@property --product-valve-hover-scale {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+.product-model {
+  --valve-render-density: var(--product-valve-render-density, 1);
+  --valve-render-compensation: calc(1 / var(--valve-render-density) - 1);
+  --valve-origin-x: var(--product-valve-zoom-x, 50%);
+  --valve-origin-y: var(--product-valve-zoom-y, 50%);
+  transform-origin: var(--valve-origin-x) var(--valve-origin-y);
+  translate: calc(-50% + var(--valve-render-compensation) * (var(--valve-origin-x) - 50%))
+    calc(-50% + var(--valve-render-compensation) * (var(--valve-origin-y) - 50%));
+  scale: calc(var(--product-valve-hover-scale) / var(--valve-render-density));
+}
+.product-stage { transition: --product-valve-hover-scale 900ms cubic-bezier(.37, 0, .25, 1) }
+.product-stage.is-valve-revealed[data-valve-zoom="true"] { --product-valve-hover-scale: 1.3 }
+@media (prefers-reduced-motion: reduce) {
+  .product-stage { transition: none }
+}
 .product-water-reflection { flood-opacity: .18 }
 .product-model img { width: 100%; height: 100%; object-fit: contain }
 .product-model.is-intro-pending { opacity: 0; animation: none }
@@ -381,11 +418,10 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   opacity: var(--product-copy-opacity, 1);
   transform: translateY(var(--product-copy-drop, 0px));
 }
-.product-cap-copy, .product-shape-copy {
+.product-cap-copy, .product-shape-copy, .product-valve-copy {
   max-width: min(24rem, 75%);
 }
-.product-cap-copy { margin-inline-start: var(--product-copy-side-gap) }
-.product-shape-copy {
+.product-cap-copy, .product-shape-copy, .product-valve-copy {
   margin-inline: auto var(--product-copy-side-gap);
   text-align: end;
 }
@@ -397,8 +433,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   inset-block-start: clamp(4.5rem, 11svh, 7rem);
   pointer-events: none;
 }
-.product-stage.is-scroll-led .product-cap-copy { inset-inline-start: 0 }
-.product-stage.is-scroll-led .product-shape-copy { inset-inline-end: 0 }
+.product-stage.is-scroll-led :is(.product-cap-copy, .product-shape-copy) { inset-inline-end: 0 }
 .product-stage.is-scroll-led.is-cap-revealed .product-cap-copy {
   visibility: visible;
   opacity: var(--product-cap-opacity, 0);
@@ -409,19 +444,18 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   opacity: var(--product-shape-opacity, 0);
   transform: translateY(var(--product-shape-offset, -1rem));
 }
-.product-valve-copy { margin-inline: auto; text-align: center }
 .product-valve-copy h3 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 .product-stage.is-scroll-led .product-valve-copy {
   visibility: hidden;
   position: absolute;
-  inset-inline: 0;
+  inset-inline-end: 0;
   z-index: 2;
   pointer-events: none;
 }
 .product-stage.is-scroll-led.is-valve-revealed .product-valve-copy {
   visibility: visible;
-  opacity: var(--product-valve-opacity, 0);
-  transform: translateY(var(--product-valve-offset, 0px));
+  opacity: var(--product-valve-copy-opacity, 0);
+  transform: translateY(var(--product-valve-copy-drop, 0px));
 }
 @media (min-width: 64rem) {
   .product-copy h2, .product-cap-copy h3, .product-shape-copy h3, .product-valve-copy h3 { font-size: clamp(1.4rem, 2.8vw, 2.5rem) }
@@ -450,10 +484,13 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 }
 .product-stage.is-scroll-led .product-copy h2,
 .product-stage.is-scroll-led .product-copy p {
-  max-inline-size: min(44%, 30rem);
+  max-inline-size: min(24rem, 75%);
+  margin-inline-start: auto;
 }
-.product-stage.is-scroll-led .product-copy h2 { text-align: left }
-.product-stage.is-scroll-led .product-copy p { margin-inline-start: 0; text-align: left }
+.product-copy { text-align: end }
+.product-copy h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
+.product-stage.is-scroll-led .product-copy h2 { min-block-size: 2lh }
+@media (min-width: 64rem) { .product-copy h2 { font-size: clamp(1.4rem, 2.8vw, 2.5rem) } }
 .product-copy p + p { margin-block-start: 1lh }
 .product-stage.is-scroll-led .product-intro-description {
   translate: 0 var(--product-intro-description-shift, 0px);
@@ -495,11 +532,6 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   translate: var(--product-note-x, 0px) calc(var(--product-note-y, 0px) - 50%);
 }
 .product-valve-note::before { inset-inline: calc(100% + .35rem) auto }
-.product-valve-copy h3 { translate: 0 6px }
-.product-stage.is-scroll-led .product-valve-copy {
-  inset-block-start: var(--product-valve-text-top, 100%);
-  padding-inline: var(--product-copy-side-gap);
-}
 .product-stage.is-scroll-led.is-tap-note-visible[data-cap-hover="upper"] .product-tap-note {
   visibility: visible;
   transition-delay: 0s, 0s, 0s;
@@ -522,7 +554,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 }
 .product-intro-sand-base {
   inset: -18px 0 0;
-  background: linear-gradient(rgb(255 255 255 / 28%), rgb(255 255 255 / 28%)), center / cover no-repeat url('product-intro-background.png');
+  background: center / cover no-repeat url("product-intro-custom.jpg");
   transform: translateY(var(--product-background-drift, 0px));
 }
 .product-background-window::after {
@@ -531,6 +563,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   background: center / cover no-repeat url('product-intro-sand-lettering.png?v=thin-strokes');
   scale: 1.43;
   transform-origin: center 43%;
+  display: none;
   filter: url(#product-sand-lettering);
   mix-blend-mode: multiply;
 }
@@ -543,19 +576,16 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   }
 }
 @media (min-width: 64rem), (min-resolution: 1.5dppx) {
-  .product-intro-sand-base {
-    background-image: linear-gradient(rgb(255 255 255 / 28%), rgb(255 255 255 / 28%)), url('product-intro-background-2x.jpg');
-  }
   .product-background-window::after {
     background-image: url('product-intro-sand-lettering-2x.jpg');
   }
 }
-.product-stage.is-scroll-led .product-copy { visibility: hidden }
+
 .product-model {
   --product-intro-size-increase: .2;
-  --product-model-size: calc(100% * var(--product-display-scale, 1.8) * (1 + var(--product-intro-size-increase) * var(--product-intro-background-opacity, 1)));
-  width: var(--product-model-size);
-  height: var(--product-model-size);
+  --product-model-size: calc(130% * (1 + var(--product-intro-size-increase)));
+  width: calc(var(--product-model-size) * var(--valve-render-density));
+  height: calc(var(--product-model-size) * var(--valve-render-density));
 }
 @media (min-width: 64rem) {
   .product-model { --product-intro-size-increase: .56 }
@@ -598,12 +628,13 @@ footer { padding-block: 1.5rem }
     <canvas class="hero-lens" width="384" height="384" aria-hidden="true" hidden></canvas>
     <img class="prop-image" src="lotion-prop-v3.png" width="1049" height="1030" alt="로션총">
     <span class="hero-aim-point" aria-hidden="true"></span>
-    <div class="hero-target-feedback" aria-hidden="true">
+  </div>
+  <div class="hero-target-feedback" aria-hidden="true">
       <svg viewBox="0 0 1049 1030" focusable="false">
         <path class="hero-target-ring" pathLength="1" d="M 535 6 A 512 512 0 0 1 535 1030 A 512 512 0 0 1 535 6 Z"/>
+        <circle class="hero-target-drop" fill="currentColor" r="0"/>
         <path class="hero-target-cross" d="M 480 518 H 591 M 535 463 V 573"/>
       </svg>
-    </div>
   </div>
   <span class="hero-target-ready" aria-hidden="true">READY!</span>
 </div>
@@ -638,7 +669,7 @@ footer { padding-block: 1.5rem }
 </svg>
 </div>
 </section>
-<section id="product" aria-labelledby="product-title" tabindex="-1">
+<section id="product" aria-label="제품 소개" tabindex="-1">
 <div class="wrap">
 <div class="product-view">
 <div class="product-stage">
@@ -665,7 +696,7 @@ footer { padding-block: 1.5rem }
   </defs>
 </svg>
 <div class="product-background-window" aria-hidden="true"><div class="product-intro-sand-base"></div></div>
-<div class="product-copy"><h2 id="product-title">아침은 짧으니까.</h2><div class="product-intro-description"><p>조금이라도 더 여유롭고 싶은 아침.</p><p>복잡한 스킨케어 대신, NOCAP과 함께 간편하고 상쾌한 하루를 시작해요.</p></div></div>
+<div class="product-copy"><h2 id="product-title" aria-hidden="true"></h2><div class="product-intro-description"><p>조금이라도 더 여유롭고 싶은 아침.</p><p>복잡한 스킨케어 대신, NOCAP과 함께 간편하고 상쾌한 하루를 시작해요.</p></div></div>
 <figure class="product-visual">
   <model-viewer class="product-model" src="NOCAP_product_current.glb" environment-image="NOCAP_studio.hdr" tone-mapping="agx" exposure="1.569" poster="nocap-product.webp"
                 alt="NOCAP 올인원 모이스처 로션 제품의 3D 모델" camera-orbit="0deg 83deg auto"
@@ -1171,8 +1202,9 @@ footer { padding-block: 1.5rem }
     const pivot = projectCapCenter(capOrbit.phase);
     if (!pivot) return;
     const box = productModel.getBoundingClientRect();
-    const x = event.clientX - box.left - pivot.x;
-    const y = event.clientY - box.top - pivot.y;
+    const scale = parseFloat(getComputedStyle(productModel).scale) || 1;
+    const x = event.clientX - box.left - box.width / 2 - (pivot.x - productModel.clientWidth / 2) * scale;
+    const y = event.clientY - box.top - box.height / 2 - (pivot.y - productModel.clientHeight / 2) * scale;
     if (Math.hypot(x, y) < 12) {
       capOrbit.angle = null;
       return;
@@ -1207,7 +1239,12 @@ footer { padding-block: 1.5rem }
       return Math.max(-1, Math.min(1, ratio)) * limit;
     };
     const inShapePhase = productStage.classList.contains('is-cap-note-visible');
-    if (inShapePhase && event.movementX) productShapeSpinDirection = -Math.sign(event.movementX);
+    if (inShapePhase) {
+      const stage = productStage.getBoundingClientRect();
+      const dy = event.clientY - (stage.top + stage.height / 2);
+      const offset = -16 * Math.max(-1, Math.min(1, dy / (stage.height / 2)));
+      productStage.style.setProperty('--product-shape-pointer-offset', offset + 'px');
+    }
     const direction = inShapePhase ? 1 : -1;
     aimProduct(
       -proportionalAngle(x, xRange, introPhase ? 42 : 180),
@@ -1225,7 +1262,7 @@ footer { padding-block: 1.5rem }
   let productNotePointer = null;
   let productNoteFrame = 0;
   let updateValveLighting = () => {};
-  let hitRecessedValve = () => false;
+  let getRecessedValveHit = () => null;
   let scheduleProductShimmer = () => {};
 
   customElements.whenDefined('model-viewer').then(async () => {
@@ -1234,11 +1271,13 @@ footer { padding-block: 1.5rem }
       .map(key => productModel[key])
       .find(value => value?.name === 'ModelScene' && value.element === productModel);
     if (!scene) return;
-    hitRecessedValve = (x, y) => {
+    getRecessedValveHit = (x, y) => {
       // The clear shell can be the first ray hit even when the insert is visible.
       const insert = scene.model?.getObjectByProperty('name', '03__Closure_insert003') ??
         scene.model?.getObjectsByProperty('isMesh', true).find(mesh => /closure.*insert/i.test(mesh.name));
-      return Boolean(insert && scene.hitFromPoint(scene.getNDC(x, y), insert));
+      if (!insert) return null;
+      const hit = scene.hitFromPoint(scene.getNDC(x, y), insert);
+      return hit ? scene.target.worldToLocal(hit.point) : null;
     };
     const { AdditiveBlending, DirectionalLight, Mesh, ShaderMaterial, Vector3 } = await import('https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.core.js');
     const capProjection = new Vector3();
@@ -1389,23 +1428,35 @@ footer { padding-block: 1.5rem }
   function updateProductCapNote() {
     const phase = getProductNotePhase();
     let hitCap = false;
+    let zoomValve = false;
     if (phase && productNotePointer && productModel.loaded && !product.hidden) {
       const { x, y } = productNotePointer;
       const box = productModel.getBoundingClientRect();
-      const dx = x - (box.left + box.width / 2);
-      const dy = y - (box.top + box.height / 2);
-      const roll = parseFloat(getComputedStyle(productModel).rotate) || 0;
+      const style = getComputedStyle(productModel);
+      const scale = parseFloat(style.scale) || 1;
+      const dx = (x - (box.left + box.width / 2)) / scale;
+      const dy = (y - (box.top + box.height / 2)) / scale;
+      const roll = parseFloat(style.rotate) || 0;
       const angle = roll * Math.PI / 180;
       const u = Math.cos(angle) * dx + Math.sin(angle) * dy + productModel.clientWidth / 2;
       const v = -Math.sin(angle) * dx + Math.cos(angle) * dy + productModel.clientHeight / 2;
       if (u >= 0 && u <= productModel.clientWidth && v >= 0 && v <= productModel.clientHeight) {
         const surface = productModel.surfaceFromPoint(box.left + u, box.top + v);
         const mesh = surface?.split(' ', 1)[0];
-        hitCap = mesh === productCapMeshes[phase] ||
-          (phase === 'valve' && (mesh === '1' || mesh === '3') &&
-            hitRecessedValve(box.left + u, box.top + v));
+        const valvePoint = phase === 'valve' && (mesh === '1' || mesh === '2' || mesh === '3')
+          ? getRecessedValveHit(box.left + u, box.top + v) : null;
+        hitCap = mesh === productCapMeshes[phase] || Boolean(valvePoint);
+        // The inset center circle is smaller than the whole annotation surface.
+        zoomValve = Boolean(valvePoint && Math.hypot(valvePoint.x, valvePoint.z) <= 0.32);
       }
       if (hitCap) {
+        if (zoomValve) {
+          const pivot = projectCapCenter(phase);
+          if (pivot) {
+            productStage.style.setProperty('--product-valve-zoom-x', pivot.x + 'px');
+            productStage.style.setProperty('--product-valve-zoom-y', pivot.y + 'px');
+          }
+        }
         const figure = productVisual.getBoundingClientRect();
         const entering = productStage.dataset.capHover !== phase;
         const note = productNotes[phase];
@@ -1419,6 +1470,7 @@ footer { padding-block: 1.5rem }
       }
     }
     productStage.dataset.capHover = hitCap ? phase : '';
+    productStage.dataset.valveZoom = String(zoomValve);
     productNoteFrame = phase && productNotePointer && !product.hidden
       ? requestAnimationFrame(updateProductCapNote) : 0;
   }
@@ -1435,7 +1487,9 @@ footer { padding-block: 1.5rem }
 
   product.addEventListener('pointerleave', () => {
     productNotePointer = null;
+    productStage.style.removeProperty('--product-shape-pointer-offset');
     productStage.dataset.capHover = '';
+    productStage.dataset.valveZoom = 'false';
     if (capOrbit.phase) {
       capOrbit.angle = null;
       capOrbit.target = 360 * Math.round(capOrbit.current / 360);
@@ -1466,9 +1520,7 @@ footer { padding-block: 1.5rem }
   let productRevealBlend = 0;
   let productShapeBlend = 0;
   let productShapeSpin = 0;
-  let productShapeSpinDirection = -1;
   let productValveBlend = 0;
-  const productValveCopy = product.querySelector('.product-valve-copy');
   const productDetailCopies = [
     { name: 'cap', element: product.querySelector('.product-cap-copy'), start: 1.55, travel: 0.85, progress: 0, target: 0, drop: 0, end: 0 },
     { name: 'shape', element: product.querySelector('.product-shape-copy'), start: 3.1, travel: 0.85, progress: 0, target: 0, drop: 0, end: 0 }
@@ -1481,6 +1533,8 @@ footer { padding-block: 1.5rem }
   let previousProductScroll = 0;
   let productCopyScrollDrop = 0;
   let productCopyTravel = 0;
+  const valveCopyExit = { element: product.querySelector('.product-valve-copy'), start: 4.7, travel: 0.85, progress: 0, target: 0, drop: 0, end: 0 };
+  const exitingCopies = [...productDetailCopies, valveCopyExit];
 
   function renderProductDetail(detail, entrance) {
     const exit = detail.progress ** 2 * (3 - 2 * detail.progress);
@@ -1492,18 +1546,17 @@ footer { padding-block: 1.5rem }
   }
 
   function updateProductDetail(detail, viewProgress) {
-    const modelBottom = productVisual.offsetTop + productVisual.offsetHeight;
-    detail.end = Math.max(0, modelBottom - detail.element.offsetTop);
-    const midpoint = Math.max(0, detail.end - (productVisual.offsetHeight + detail.element.offsetHeight) / 2);
+    const center = detail.element.offsetTop + detail.element.offsetHeight / 2;
+    detail.end = Math.max(0, window.innerHeight / 2 - center);
+    const midpoint = detail.end / 2;
     const progress = Math.max(0, Math.min(1, (viewProgress - detail.start) / detail.travel));
-    const drop = detail.end * progress ** 2 * (3 - 2 * progress);
-    detail.drop = Math.min(drop, midpoint);
-    detail.target = progress > 0 && drop >= midpoint ? 1 : 0;
+    detail.drop = midpoint * progress;
+    detail.target = progress === 1 ? 1 : 0;
   }
 
   function productRevealIsMoving() {
     return productRevealProgress !== productRevealTarget ||
-      productDetailCopies.some(detail => detail.progress !== detail.target);
+      exitingCopies.some(detail => detail.progress !== detail.target);
   }
 
   function productShapeIsSpinning() {
@@ -1520,16 +1573,12 @@ footer { padding-block: 1.5rem }
     productStage.style.setProperty('--product-copy-opacity', 1 - productRevealBlend);
     const introWeight = 1 - productRevealBlend;
     const modelCenter = productVisual.offsetTop + productVisual.offsetHeight / 2;
-    const introLift = (productStage.clientHeight / 2 - modelCenter) * introWeight;
-    productStage.style.setProperty('--product-intro-lift', introLift + 'px');
     productStage.style.setProperty('--product-intro-background-opacity', introWeight);
     productStage.classList.toggle('is-branch-intro', introWeight > 0.5);
     const headingTop = productCopy.offsetTop + productIntroHeading.offsetTop;
     productStage.style.setProperty('--product-heading-top', headingTop + 'px');
-    const capDescription = productDetailCopies[0].element.querySelector('p');
     const descriptionTop = productCopy.offsetTop + productIntroDescription.offsetTop;
-    const capDescriptionTop = headingTop + capDescription.offsetTop;
-    const descriptionShift = capDescriptionTop - descriptionTop;
+    const descriptionShift = headingTop - descriptionTop;
     productStage.style.setProperty('--product-intro-description-shift', descriptionShift + 'px');
     const [cap, shape] = productDetailCopies;
     productShapeBlend = cap.progress ** 2 * (3 - 2 * cap.progress);
@@ -1537,6 +1586,8 @@ footer { padding-block: 1.5rem }
     renderProductDetail(shape, Math.max(0, (productShapeBlend - 0.45) / 0.55) * productRevealBlend);
     productValveBlend = shape.progress ** 2 * (3 - 2 * shape.progress) * productShapeBlend * productRevealBlend;
     const capWeight = productRevealBlend * (1 - productShapeBlend);
+    const lowerOffset = 36 * (capWeight + productValveBlend);
+    productStage.style.setProperty('--product-center-offset', (productStage.clientHeight / 2 - modelCenter + lowerOffset) + 'px');
     const shapeWeight = productRevealBlend * productShapeBlend - productValveBlend;
     const tapNoteOpacity = Math.max(0, (capWeight - 0.55) / 0.45);
     productStage.classList.toggle('is-tap-note-visible', tapNoteOpacity > 0);
@@ -1545,28 +1596,23 @@ footer { padding-block: 1.5rem }
     productStage.classList.toggle('is-cap-note-visible', capNoteOpacity > 0);
     productStage.style.setProperty('--product-cap-note-opacity', capNoteOpacity);
     if (productNotePointer) scheduleProductCapNote();
-    productStage.style.setProperty('--product-shape-lift', (-36 * shapeWeight) + 'px');
-    const valveZoom = 0.45 * productValveBlend;
-    const displayScale = (1 + 0.3 * introWeight + 0.5 * (capWeight + productValveBlend) + 0.69 * shapeWeight) * (1 + valveZoom);
-    productStage.style.setProperty('--product-display-scale', displayScale);
-    productStage.style.setProperty('--product-shape-shift', (-20 * shapeWeight) + 'cqw');
+    // Resize the actual WebGL viewport before zooming, not just its rendered pixels.
+    productStage.style.setProperty('--product-valve-render-density', 1 + 0.8 * productValveBlend);
     const backgroundStep = productRevealBlend * (1 + productShapeBlend) + productValveBlend;
     productStage.style.setProperty('--product-background-drift', (6 * backgroundStep) + 'px');
     const valveOpacity = Math.max(0, (productValveBlend - 0.45) / 0.55);
-    const modelBottom = productVisual.offsetTop + productVisual.offsetHeight * 0.88;
-    const gap = 12;
-    const viewportLift = modelBottom + productValveCopy.offsetHeight + gap * 2 - productStage.clientHeight;
-    const angleLift = productVisual.offsetHeight * 0.095;
-    const lift = (Math.max(angleLift, viewportLift) + 320 - 24) * productValveBlend;
     productStage.classList.toggle('is-valve-revealed', valveOpacity > 0);
+    if (!productStage.classList.contains('is-cap-note-visible')) {
+      productStage.style.removeProperty('--product-shape-pointer-offset');
+    }
     setCapOrbitPhase();
     updateValveLighting();
     scheduleProductShimmer();
-    const valveZoomLift = productVisual.offsetHeight * 0.42 * valveZoom;
-    productStage.style.setProperty('--product-valve-lift', (-lift - valveZoomLift) + 'px');
-    productStage.style.setProperty('--product-valve-text-top', (modelBottom - lift + gap + 48) + 'px');
+    const valveExit = valveCopyExit.progress ** 2 * (3 - 2 * valveCopyExit.progress);
+    const valveDrop = valveCopyExit.drop + (valveCopyExit.end - valveCopyExit.drop) * valveExit;
     productStage.style.setProperty('--product-valve-opacity', valveOpacity);
-    productStage.style.setProperty('--product-valve-offset', (12 * (1 - valveOpacity)) + 'px');
+    productStage.style.setProperty('--product-valve-copy-opacity', valveOpacity * (1 - valveExit));
+    productStage.style.setProperty('--product-valve-copy-drop', valveDrop + 'px');
     productStage.style.setProperty('--product-model-roll', (-5 * productShapeBlend * productRevealBlend * (1 - productValveBlend)) + 'deg');
     if (productIntroFinished && !transitionRunning && !orbitFrame) {
       setProductOrbit(productOrbit.yaw, productOrbit.pitch);
@@ -1578,21 +1624,19 @@ footer { padding-block: 1.5rem }
     const step = elapsed / 850;
     const revealMoving = productRevealIsMoving();
     if (productShapeIsSpinning()) {
-      productShapeSpin += productShapeSpinDirection * elapsed * 0.06;
+      productShapeSpin -= elapsed * 0.06;
       if (productShapeSpin < -180) productShapeSpin += 360;
-      if (productShapeSpin > 180) productShapeSpin -= 360;
     }
     previousRevealTime = now;
     productRevealProgress = productRevealTarget
       ? Math.min(1, productRevealProgress + step)
       : Math.max(0, productRevealProgress - step);
-    for (const detail of productDetailCopies) {
+    for (const detail of exitingCopies) {
       detail.progress = detail.target ? Math.min(1, detail.progress + step) : Math.max(0, detail.progress - step);
     }
     if (revealMoving) {
       if (productDetailCopies[0].progress === 0) {
         productShapeSpin = 0;
-        productShapeSpinDirection = -1;
       }
       renderProductReveal();
     } else if (!orbitFrame) {
@@ -1610,24 +1654,24 @@ footer { padding-block: 1.5rem }
       productRevealFrame = productRevealProgress = productRevealTarget = 0;
       productCopyScrollDrop = productShapeBlend = productShapeSpin = 0;
       productShapeVisited = false;
-      for (const detail of productDetailCopies) detail.progress = detail.target = detail.drop = 0;
+      for (const detail of exitingCopies) detail.progress = detail.target = detail.drop = 0;
       renderProductReveal();
       return;
     }
 
     const viewProgress = productViewProgress();
-    for (const detail of productDetailCopies) updateProductDetail(detail, viewProgress);
+    for (const detail of exitingCopies) updateProductDetail(detail, viewProgress);
     if (viewProgress > productDetailCopies[0].start) productShapeVisited = true;
     else if (viewProgress < 1) productShapeVisited = false;
     const progress = Math.min(1, viewProgress);
-    const drift = progress * progress * (3 - 2 * progress);
-    productCopyTravel = productVisual.offsetTop + productVisual.offsetHeight - productCopy.offsetTop;
-    const midpoint = Math.max(0, productCopyTravel - (productVisual.offsetHeight + productCopy.offsetHeight) / 2);
-    const drop = drift * productCopyTravel;
-    productCopyScrollDrop = Math.min(drop, midpoint);
+    const descriptionCenter = productCopy.offsetTop + productIntroHeading.offsetTop + productIntroDescription.offsetHeight / 2;
+    productCopyTravel = Math.max(0, window.innerHeight / 2 - descriptionCenter);
+    const midpoint = productCopyTravel / 2;
+    const drop = progress * midpoint;
+    productCopyScrollDrop = drop;
     const scroll = window.scrollY;
     if (productShapeVisited) productRevealTarget = 1;
-    else if (scroll < previousProductScroll || progress === 0 || drop < midpoint) productRevealTarget = 0;
+    else if (scroll < previousProductScroll || progress < 1) productRevealTarget = 0;
     else if (scroll > previousProductScroll) productRevealTarget = 1;
     previousProductScroll = scroll;
 
@@ -1719,8 +1763,9 @@ footer { padding-block: 1.5rem }
     return mascotAimDistanceSquared() <= 1;
   }
 
-  const targetFeedback = propArt.querySelector('.hero-target-feedback');
+  const targetFeedback = prop.querySelector('.hero-target-feedback');
   const targetRing = targetFeedback.querySelector('.hero-target-ring');
+  const targetDrop = targetFeedback.querySelector('.hero-target-drop');
   const targetColors = [
     [0, [255, 255, 255]], [.30, [255, 226, 191]],
     [.75, [255, 179, 107]], [1, [255, 133, 46]]
@@ -1762,11 +1807,15 @@ footer { padding-block: 1.5rem }
     const elapsed = targetLastTime ? Math.min(64, now - targetLastTime) : 16;
     targetLastTime = now;
     const distance = Math.sqrt(mascotAimDistanceSquared());
-    const locked = distance <= 1;
+    const inAimRange = distance <= 1;
     const proximity = Math.max(0, Math.min(1, (3 - distance) / 2));
-    targetProgress = locked || reducedMotion.matches ? proximity :
-      targetProgress + (proximity - targetProgress) * (1 - Math.exp(-elapsed / 42));
+    const finalQuarter = Math.max(0, (targetProgress - .75) / .25);
+    const duration = proximity > targetProgress ? 80 + 190 * finalQuarter : 42;
+    targetProgress = reducedMotion.matches ? proximity :
+      targetProgress + (proximity - targetProgress) * (1 - Math.exp(-elapsed / duration));
     if (targetProgress < .002) targetProgress = 0;
+    if (inAimRange && targetProgress >= .993) targetProgress = 1;
+    const locked = inAimRange && targetProgress === 1;
     const progress = locked ? 1 : Math.min(.999, targetProgress);
     const colorIndex = targetColors.findIndex(([stop], index) => index > 0 && progress <= stop);
     const [lo, start] = targetColors[colorIndex - 1];
@@ -1774,6 +1823,13 @@ footer { padding-block: 1.5rem }
     const blend = (progress - lo) / (hi - lo);
     targetFeedback.style.color = 'rgb(' + start.map((channel, i) => Math.round(channel + (end[i] - channel) * blend)).join(' ') + ')';
     targetRing.style.strokeDashoffset = String(1 - progress);
+    const width = 3.2 + 1.8 * progress;
+    targetRing.style.strokeWidth = width + 'px';
+    const angle = progress * Math.PI * 2;
+    targetDrop.setAttribute('cx', 535 + 512 * Math.sin(angle));
+    targetDrop.setAttribute('cy', 518 - 512 * Math.cos(angle));
+    const dropletRadius = (width * 1.12 * 1049) / Math.max(1, targetFeedback.clientWidth);
+    targetDrop.setAttribute('r', progress > 0 && !locked ? dropletRadius : 0);
 
     if (!locked && !reducedMotion.matches) {
       const period = 1500 - 700 * proximity;
@@ -1781,6 +1837,7 @@ footer { padding-block: 1.5rem }
     }
     targetRing.style.opacity = !progress ? '0' : locked || reducedMotion.matches ? '1' :
       String((.825 + .175 * Math.cos(targetPulse * Math.PI * 2)) * Math.min(1, progress * 5));
+    targetDrop.style.opacity = targetRing.style.opacity;
     targetFeedback.classList.toggle('is-active', progress > 0);
     targetFeedback.classList.toggle('is-locked', locked);
     if (locked && !targetLocked && targetCanPop) {
@@ -1793,7 +1850,7 @@ footer { padding-block: 1.5rem }
       }
     }
     if (!locked && (targetLocked || !targetReleaseTime)) targetReleaseTime = now;
-    // Keep lock and firing boundaries identical; only debounce the decorative pop.
+    // Leave the original click hit test independent of the visual fill.
     if (!locked && (distance > 1.1 || now - targetReleaseTime >= 120)) targetCanPop = true;
     targetLocked = locked;
     queueTargetFeedback();
