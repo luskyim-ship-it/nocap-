@@ -1,6 +1,6 @@
 {
   const targets = [...document.querySelectorAll(
-    '#hero .label, #hero h1, main section:not(#hero) h2:not(.persuasion-question), .product-cap-copy h3, .product-shape-copy h3, .product-valve-copy h3, #type .statement'
+    '#hero .label, #hero h1, main section:not(#hero) h2, .product-cap-copy h3, .product-shape-copy h3, .product-valve-copy h3, #type .statement'
   )];
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const segmenter = new Intl.Segmenter(document.documentElement.lang, { granularity: 'grapheme' });

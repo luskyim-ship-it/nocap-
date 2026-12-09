@@ -34,7 +34,7 @@
   font-display: swap;
 }
 * { box-sizing: border-box }
-html { scrollbar-gutter: stable; --nocap-ready-color: #ff852e; --nocap-gauge-edge: clamp(22px, 4vw, 32px); --nocap-gauge-glow: 0 0 4px rgb(182 230 255 / 95%), 0 0 11px rgb(116 201 255 / 80%) }
+html { scrollbar-gutter: stable; --nocap-ready-color: #ff852e; --nocap-logo-blue: #154daf; --nocap-gauge-edge: clamp(22px, 4vw, 32px); --nocap-gauge-glow: 0 0 4px rgb(182 230 255 / 95%), 0 0 11px rgb(116 201 255 / 80%) }
 html.is-hero-transitioning { overflow: hidden }
 body { margin: 0; background: #f8f8f8; color: #181818; font: 1rem/1.6 Pretendard, system-ui, sans-serif; word-break: keep-all }
 .wrap { width: min(100% - 2rem, 72rem); margin-inline: auto }
@@ -208,6 +208,8 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   transition: opacity 160ms ease;
 }
 .hero-target-feedback.is-active { opacity: 1 }
+.hero-target-feedback.is-held > svg { visibility: hidden }
+.hero-target-feedback.hero-target-held { z-index: 1 }
 .hero-target-feedback svg {
   display: block;
   width: 100%;
@@ -338,7 +340,6 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   .hero-gauge-tick { transition: none }
 }
 #product {
-  --product-paper-background: linear-gradient(rgb(255 255 255 / 38%), rgb(255 255 255 / 38%)), center / cover no-repeat url('product-intro-background.png');
   padding-top: 0;
   container-type: inline-size;
   overflow: clip;
@@ -380,8 +381,8 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   content: '';
   position: absolute;
   inset: -18px 0 0;
-  background: var(--product-paper-background);
-  transform: translateY(calc(var(--product-background-drift, 0px) + var(--product-paper-handoff, 0px)));
+  background: linear-gradient(rgb(255 255 255 / 38%), rgb(255 255 255 / 38%)), center / cover no-repeat url('product-intro-background.png');
+  transform: translateY(var(--product-background-drift, 0px));
 }
 .product-visual {
   position: relative;
@@ -471,7 +472,12 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   margin-bottom: .8rem;
 }
 .product-copy h2:empty { margin: 0 }
-.product-copy p + p { margin-block-start: 1lh }
+.product-intro-description { padding-block: .5lh }
+/* Preserve the slot heights that set the fixed dot positions. */
+.product-copy-slot > div > h3 { visibility: hidden }
+.product-copy-slot > div > :is(.product-intro-description, p) {
+  translate: 0 var(--product-description-offset, 0px);
+}
 .product-stage.is-scroll-led .product-copy-stack {
   position: absolute;
   inset-block: clamp(1rem, 6svh, 4rem);
@@ -519,7 +525,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   }
   .product-stage.is-scroll-led .product-copy-slot { inline-size: min(44rem, 100%) }
   .product-stage.is-scroll-led .product-copy-slot h3 { margin-block-end: .25rem }
-  .product-stage.is-scroll-led .product-copy p + p { margin-block-start: .25rem }
+  .product-stage.is-scroll-led .product-intro-description { padding-block: .125rem }
 }
 .product-navigation {
   position: absolute;
@@ -540,11 +546,11 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   inline-size: 3px;
   block-size: var(--product-nav-trail-length, 0px);
   translate: -50% 0;
-  background: linear-gradient(to bottom, transparent, #154daf);
+  background: linear-gradient(to bottom, transparent, var(--nocap-logo-blue));
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 .product-navigation.is-moving-up .product-nav-trail {
-  background: linear-gradient(to top, transparent, #154daf);
+  background: linear-gradient(to top, transparent, var(--nocap-logo-blue));
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 .product-nav-marker {
@@ -553,7 +559,7 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   block-size: 9px;
   translate: -50% -50%;
   border-radius: 50%;
-  background: #154daf;
+  background: var(--nocap-logo-blue);
   box-shadow: var(--nocap-gauge-glow);
 }
 .product-nav-dot {
@@ -686,9 +692,8 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 footer { padding-block: 1.5rem }
 </style>
 <link rel="stylesheet" href="text-motion.css">
-<link rel="preload" as="image" href="Asset%2016-100.jpg">
-<link rel="stylesheet" href="persuasion.css">
-<script src="persuasion.js" defer></script>
+<link rel="stylesheet" href="purchase.css">
+<script src="purchase.js" defer></script>
 <script src="text-motion.js" defer></script>
 <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js"></script>
 </head>
@@ -794,9 +799,9 @@ footer { padding-block: 1.5rem }
 </figure>
 <div class="product-copy-stack">
   <div class="product-copy-slot"><div class="product-copy"><h2 id="product-title" aria-hidden="true"></h2><div class="product-intro-description"><p>조금이라도 더 여유롭고 싶은 아침.</p><p>복잡한 스킨케어 대신, NOCAP과 함께 간편하고 상쾌한 하루를 시작해요.</p></div></div></div>
-  <div class="product-copy-slot"><div class="product-cap-copy"><h3>가볍게 한 번, 톡</h3><p>열고 닫는 번거로움 없이.<br> 매일 반복하던 불필요한 과정은 덜어냈어요.</p></div></div>
-  <div class="product-copy-slot"><div class="product-shape-copy"><h3>이름처럼 심플한 실루엣</h3><p>부드러운 곡선과 군더더기 없는 형태.<br> 매일 사용하는 순간을 생각하며 디자인 했어요.</p></div></div>
-  <div class="product-copy-slot"><div class="product-valve-copy"><h3>뚜껑이 필요 없는 이유</h3><p>누르는 힘만큼 로션을 덜어내는 십자형 밸브.<br> 더 간편한 사용을 위해 작은 부분까지 섬세하게 설계했어요.</p></div></div>
+  <div class="product-copy-slot"><div class="product-cap-copy"><h3 aria-hidden="true">가볍게 한 번, 톡</h3><p>열고 닫는 번거로움 없이.<br> 매일 반복하던 불필요한 과정은 덜어냈어요.</p></div></div>
+  <div class="product-copy-slot"><div class="product-shape-copy"><h3 aria-hidden="true">이름처럼 심플한 실루엣</h3><p>부드러운 곡선과 군더더기 없는 형태.<br> 매일 사용하는 순간을 생각하며 디자인 했어요.</p></div></div>
+  <div class="product-copy-slot"><div class="product-valve-copy"><h3 aria-hidden="true">뚜껑이 필요 없는 이유</h3><p>누르는 힘만큼 로션을 덜어내는 십자형 밸브.<br> 더 간편한 사용을 위해 작은 부분까지 섬세하게 설계했어요.</p></div></div>
 </div>
 <nav class="product-navigation" aria-label="제품 소개 영역" hidden>
   <span class="product-nav-trail" aria-hidden="true"></span>
@@ -806,86 +811,47 @@ footer { padding-block: 1.5rem }
   <button class="product-nav-dot" type="button" aria-label="3영역"></button>
   <button class="product-nav-dot" type="button" aria-label="4영역"></button>
 </nav>
-</div>
-</div>
-</div>
-<section class="persuasion" id="persuasion" aria-labelledby="persuasion-title">
-  <div class="persuasion-panel">
-    <div class="persuasion-paper" aria-hidden="true"></div>
-    <img class="persuasion-watercolor" src="Asset%2016-100.jpg" alt="" width="1921" height="1080" fetchpriority="high">
-    <svg width="0" height="0" class="persuasion-filters" aria-hidden="true">
-      <defs>
-        <filter id="persuasion-pencil" x="-8%" y="-35%" width="116%" height="170%" color-interpolation-filters="sRGB">
-          <feTurbulence type="fractalNoise" baseFrequency=".35 .62" numOctaves="3" seed="9" result="paper"/>
-          <feDisplacementMap in="SourceGraphic" in2="paper" scale="3.4" xChannelSelector="R" yChannelSelector="G" result="edge"/>
-          <feColorMatrix in="paper" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4 0 0 0 -1.45" result="grain"/>
-          <feComposite in="edge" in2="grain" operator="in" result="pigment"/>
-          <feComponentTransfer in="edge" result="light-mark"><feFuncA type="linear" slope=".34"/></feComponentTransfer>
-          <feMerge><feMergeNode in="light-mark"/><feMergeNode in="pigment"/></feMerge>
-        </filter>
-      </defs>
-    </svg>
-    <div class="persuasion-initial">
-      <h2 id="persuasion-title" class="persuasion-question">매일의 스킨케어, 꼭 복잡해야 할까요?</h2>
-      <div class="persuasion-problems">
-      <div class="persuasion-problem">
-        <button class="persuasion-trigger" type="button">
-          <span>시간 소모</span>
-          <svg class="persuasion-strike" viewBox="0 0 220 48" preserveAspectRatio="none" aria-hidden="true">
-            <g filter="url(#persuasion-pencil)">
-              <path d="M5 40C45 35 61 32 103 26S171 15 215 8" stroke-width="5"/>
-              <path d="M4 41Q47 34 100 27T216 9" stroke-width="2.8" opacity=".68"/>
-            </g>
-          </svg>
-        </button>
-        <p class="persuasion-answer" id="persuasion-answer-1" aria-hidden="true">스킨부터 에센스까지 한 번에!</p>
+<section class="purchase-scene" aria-labelledby="purchase-title" inert>
+  <article class="purchase-card">
+    <div class="purchase-display" aria-hidden="true"></div>
+    <div class="purchase-details">
+      <button class="purchase-favorite" type="button" aria-label="찜하기" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20.2 4.4 12.8C.1 8.4 6.1 2.1 10.5 6.2L12 7.6l1.5-1.4c4.4-4.1 10.4 2.2 6.1 6.6Z"/>
+        </svg>
+      </button>
+      <header class="purchase-name" data-purchase-reveal>
+        <p class="purchase-label">NOCAP DAILY CARE</p>
+        <h3 id="purchase-title">ALL-IN-ONE MOISTURE LOTION</h3>
+        <p class="purchase-korean-name">올인원 모이스처 로션</p>
+      </header>
+      <p class="purchase-volume" data-purchase-reveal><span>제품 용량</span> <strong data-purchase-volume>확인 예정</strong></p>
+      <p class="purchase-pricing" data-purchase-reveal><span>판매가</span> <strong data-purchase-price>미정</strong></p>
+      <div class="purchase-quantity" role="group" aria-label="수량 선택" data-purchase-reveal>
+        <button type="button" aria-label="수량 줄이기" data-purchase-change="-1" disabled>−</button>
+        <output aria-live="polite" data-purchase-quantity>1</output>
+        <output class="purchase-total" data-purchase-total aria-live="polite"></output>
+        <button type="button" aria-label="수량 늘리기" data-purchase-change="1">+</button>
       </div>
-      <div class="persuasion-problem">
-        <button class="persuasion-trigger" type="button">
-          <span>부담</span>
-          <svg class="persuasion-strike" viewBox="0 0 220 48" preserveAspectRatio="none" aria-hidden="true">
-            <g filter="url(#persuasion-pencil)">
-              <path d="M5 39C35 36 59 31 96 27S177 12 215 9" stroke-width="5"/>
-              <path d="M5 40Q54 35 105 25T215 8" stroke-width="2.8" opacity=".68"/>
-            </g>
-          </svg>
-        </button>
-        <p class="persuasion-answer" id="persuasion-answer-2" aria-hidden="true">필요한 케어만 올인원으로!</p>
-      </div>
-      <div class="persuasion-problem">
-        <button class="persuasion-trigger" type="button">
-          <span>번거로움</span>
-          <svg class="persuasion-strike" viewBox="0 0 220 48" preserveAspectRatio="none" aria-hidden="true">
-            <g filter="url(#persuasion-pencil)">
-              <path d="M4 41C38 35 70 34 112 23S173 13 216 7" stroke-width="5"/>
-              <path d="M5 40Q61 35 114 24T215 8" stroke-width="2.8" opacity=".68"/>
-            </g>
-          </svg>
-        </button>
-        <p class="persuasion-answer" id="persuasion-answer-3" aria-hidden="true">뚜껑 없이 누르는 원터치!</p>
-      </div>
-      <div class="persuasion-problem">
-        <button class="persuasion-trigger" type="button">
-          <span>선택피로</span>
-          <svg class="persuasion-strike" viewBox="0 0 220 48" preserveAspectRatio="none" aria-hidden="true">
-            <g filter="url(#persuasion-pencil)">
-              <path d="M5 39C48 34 78 30 113 24S177 15 216 8" stroke-width="5"/>
-              <path d="M4 41Q65 32 119 24T217 8" stroke-width="2.8" opacity=".68"/>
-            </g>
-          </svg>
-        </button>
-        <p class="persuasion-answer" id="persuasion-answer-4" aria-hidden="true">복잡한 고민은 STOP!</p>
-      </div>
-      </div>
+      <button class="purchase-action purchase-buy" type="button" data-purchase-reveal>구매하기</button>
+      <button class="purchase-action purchase-cart" type="button" data-purchase-reveal>장바구니에 담기</button>
+      <p class="purchase-status" aria-live="polite"></p>
     </div>
-    <p class="persuasion-message" tabindex="-1" aria-hidden="true">필요한 케어를 더 간편하게!</p>
-  </div>
+  </article>
 </section>
+</div>
+<div class="purchase-scroll-spacer" aria-hidden="true"></div>
+</div>
+</div>
 </section>
 <section id="type" class="type" aria-labelledby="type-title">
 <div class="wrap"><h2 id="type-title">타이포 디자인</h2><p class="statement">필요한 케어를<br>더 간편하게.</p></div>
 </section>
 </main>
+<div class="purchase-ocean" hidden aria-hidden="true">
+  <video src="ocean-sweep.mp4" preload="auto" muted playsinline></video>
+  <canvas></canvas>
+</div>
 <div class="hero-light-overlay" aria-hidden="true">
   <div class="hero-light-spread"></div>
 </div>
@@ -1232,6 +1198,7 @@ footer { padding-block: 1.5rem }
   const valveRearCopy = valveRearSlot.firstElementChild;
   const productView = product.querySelector('.product-view');
   const productStage = product.querySelector('.product-stage');
+  const purchaseScrollSpacer = productView.querySelector('.purchase-scroll-spacer');
   productStage.append(valveRearSlot);
 
   function alignValveRearCopy() {
@@ -1242,12 +1209,31 @@ footer { padding-block: 1.5rem }
     valveRearSlot.style.inlineSize = slotRect.width + 'px';
   }
 
+  function alignProductDescriptions() {
+    if (product.hidden) return;
+    for (const slot of productCopySlots) {
+      const copy = slot.firstElementChild;
+      const description = copy.querySelector(':scope > .product-intro-description, :scope > p');
+      const copyRect = copy.getBoundingClientRect();
+      const descriptionRect = description.getBoundingClientRect();
+      const appliedOffset = parseFloat(description.style.getPropertyValue('--product-description-offset')) || 0;
+      const offset = appliedOffset + copyRect.top + copyRect.height / 2 -
+        descriptionRect.top - descriptionRect.height / 2;
+      description.style.setProperty('--product-description-offset', offset + 'px');
+      if (slot === valveCopySlot) {
+        valveRearCopy.querySelector('p').style.setProperty('--product-description-offset', offset + 'px');
+      }
+    }
+  }
+
   const valveCopyResize = new ResizeObserver(() => {
+    alignProductDescriptions();
     alignValveRearCopy();
     measureProductNavigation();
   });
   valveCopyResize.observe(productStage);
   for (const slot of productCopySlots) valveCopyResize.observe(slot);
+  document.fonts.ready.then(alignProductDescriptions);
   document.fonts.ready.then(measureProductNavigation);
   const sections = [...product.parentElement.querySelectorAll(':scope > section')];
   let currentSection = 0;
@@ -1275,7 +1261,7 @@ footer { padding-block: 1.5rem }
   function productPhaseTravel() {
     // Measure scroll in units of the first product transition.
     const phases = Number(getComputedStyle(productView).getPropertyValue('--product-scroll-phases')) || 1;
-    return (productView.offsetHeight - productStage.offsetHeight) / phases;
+    return (productView.offsetHeight - productStage.offsetHeight - purchaseScrollSpacer.offsetHeight) / phases;
   }
 
   function productViewProgress() {
@@ -1647,7 +1633,7 @@ footer { padding-block: 1.5rem }
     const phase = getProductNotePhase();
     let hitCap = false;
     let zoomValve = false;
-    if (phase && productNotePointer && productModel.loaded && !product.hidden) {
+    if (phase && productNotePointer && productModel.loaded && !product.hidden && !productStage.classList.contains('is-purchase-visible')) {
       const { x, y } = productNotePointer;
       const box = productModel.getBoundingClientRect();
       const style = getComputedStyle(productModel);
@@ -1728,7 +1714,10 @@ footer { padding-block: 1.5rem }
 
     const next = sections[nextSection];
     const previousTop = next.getBoundingClientRect().top;
-    while (currentSection < nextSection) sections[currentSection++].hidden = true;
+    while (currentSection < nextSection) {
+      const previous = sections[currentSection++];
+      if (previous !== product) previous.hidden = true;
+    }
     const currentTop = next.getBoundingClientRect().top;
     const targetTop = destination === nextSection ? 0 : Math.min(previousTop, 0);
     window.scrollBy({ top: currentTop - targetTop, behavior: 'instant' });
@@ -1948,7 +1937,7 @@ footer { padding-block: 1.5rem }
   function updateProductNavigation(viewProgress = 0, activeCopy = 0) {
     const bounds = productView.getBoundingClientRect();
     const stage = productStage.getBoundingClientRect();
-    const visible = !product.hidden && productNavCenters.length > 0 && (reducedMotion.matches
+    const visible = !product.hidden && !productStage.classList.contains('is-purchase-visible') && productNavCenters.length > 0 && (reducedMotion.matches
       ? stage.bottom > 0 && stage.top < window.innerHeight
       : bounds.top <= 1 && bounds.bottom >= stage.height - 1);
     productNavigation.hidden = !visible;
@@ -2126,6 +2115,8 @@ footer { padding-block: 1.5rem }
     if (reducedMotion.matches || product.hidden || transitionRunning) return false;
     const bounds = productView.getBoundingClientRect();
     if (bounds.top > 1 || bounds.bottom < productStage.offsetHeight - 1) return false;
+    const introTravel = productView.offsetHeight - productStage.offsetHeight - purchaseScrollSpacer.offsetHeight;
+    if (-bounds.top > introTravel + 1) return false;
 
     if (productCopyMove) {
       const { fromIndex, to } = productCopyMove;
@@ -2138,14 +2129,17 @@ footer { padding-block: 1.5rem }
     const betweenStops = current < productCopyStops.length - 1 && progress > productCopyStops[current] + .02;
     const next = direction > 0 ? current + 1 : betweenStops ? current : current - 1;
     if (repeated) return true;
-    if (next < 0 || next >= productCopyStops.length) return false;
+    if (next >= productCopyStops.length) {
+      return !productStage.dispatchEvent(new Event('purchase-play-request', { cancelable: true }));
+    }
+    if (next < 0) return false;
     const from = next === current ? current + 1 : current;
     moveProductCopy(from, next);
     return true;
   }
 
   window.addEventListener('wheel', event => {
-    if (!event.cancelable || event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    if (event.defaultPrevented || !event.cancelable || event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
     const direction = Math.sign(event.deltaY);
     const now = performance.now();
     const repeated = direction === lastProductWheelDirection && now - lastProductWheelTime < 120;
@@ -2162,7 +2156,7 @@ footer { padding-block: 1.5rem }
     productTouchHandled = false;
   }, { passive: true });
   productView.addEventListener('touchmove', event => {
-    if (!productTouchStart || event.touches.length !== 1 || !event.cancelable) return;
+    if (event.defaultPrevented || !productTouchStart || event.touches.length !== 1 || !event.cancelable) return;
     const touch = event.touches[0];
     const delta = productTouchStart.clientY - touch.clientY;
     if (Math.abs(delta) <= Math.abs(productTouchStart.clientX - touch.clientX)) return;
@@ -2303,7 +2297,8 @@ footer { padding-block: 1.5rem }
   function renderTargetFeedback(now) {
     targetFrame = 0;
     const bounds = viewport.getBoundingClientRect();
-    if (!targetPointerInside || !sceneReady || introPlaying || transitionRunning ||
+    if (transitionRunning) return;
+    if (!targetPointerInside || !sceneReady || introPlaying ||
         hero.hidden || document.hidden || bounds.bottom <= 0 || bounds.top >= innerHeight) {
       resetTargetFeedback();
       return;
@@ -2360,7 +2355,7 @@ footer { padding-block: 1.5rem }
     queueTargetFeedback();
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) resetTargetFeedback();
+    if (document.hidden && !transitionRunning) resetTargetFeedback();
     else queueTargetFeedback();
   });
 
@@ -2384,7 +2379,24 @@ footer { padding-block: 1.5rem }
     const aim = aimPoint.getBoundingClientRect();
     const originX = aim.left / window.innerWidth;
     const originY = aim.top / window.innerHeight;
+    const sourceGauge = targetFeedback.querySelector('svg');
+    const heldGauge = document.createElement('div');
+    heldGauge.className = 'hero-target-feedback is-active hero-target-held';
+    heldGauge.setAttribute('aria-hidden', 'true');
+    heldGauge.style.color = getComputedStyle(targetFeedback).color;
+    const gaugeOverlay = sourceGauge.cloneNode(false);
+    gaugeOverlay.removeAttribute('viewBox');
+    const gaugeGeometry = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const ring = targetRing.cloneNode(true);
+    ring.style.strokeDashoffset = '0';
+    ring.style.opacity = '1';
+    gaugeGeometry.append(ring);
+    gaugeOverlay.append(gaugeGeometry);
+    heldGauge.append(gaugeOverlay);
+
     function sizeLightOverlay() {
+      const matrix = sourceGauge.getScreenCTM();
+      if (matrix) gaugeGeometry.setAttribute('transform', `matrix(${matrix.a} ${matrix.b} ${matrix.c} ${matrix.d} ${matrix.e} ${matrix.f})`);
       const width = window.innerWidth;
       const height = window.innerHeight;
       const x = originX * width;
@@ -2398,7 +2410,10 @@ footer { padding-block: 1.5rem }
     }
 
     transitionRunning = true;
-    resetTargetFeedback();
+    cancelAnimationFrame(targetFrame);
+    targetFrame = targetLastTime = 0;
+    targetFeedback.classList.add('is-held');
+    lightOverlay.append(heldGauge);
     if (event.pointerType === 'mouse') {
       lensHovering = true;
       queueLensDraw();
@@ -2435,16 +2450,21 @@ footer { padding-block: 1.5rem }
           duration: 360, easing: 'ease-out', fill: 'forwards'
         });
       }
-      await lightSpread.animate([
-        { scale: reduceMotion ? 1 : 0.02, opacity: 0 },
-        { scale: 1, opacity: 1 }
-      ], {
+      const spreadTiming = {
         duration: reduceMotion ? 180 : 680,
         easing: reduceMotion ? 'ease-in-out' : 'cubic-bezier(0.42, 0, 0.3, 1)',
         fill: 'forwards'
-      }).finished;
+      };
+      await Promise.all([
+        lightSpread.animate([
+          { scale: reduceMotion ? 1 : 0.02, opacity: 0 },
+          { scale: 1, opacity: 1 }
+        ], spreadTiming).finished,
+        heldGauge.animate([{ opacity: 1 }, { opacity: 0 }], spreadTiming).finished
+      ]);
 
       lightOverlay.style.backgroundColor = getComputedStyle(document.body).backgroundColor;
+      heldGauge.remove();
       window.scrollTo({ top: product.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
       await new Promise(resolve => requestAnimationFrame(resolve));
       requestProductIntro();
@@ -2470,7 +2490,11 @@ footer { padding-block: 1.5rem }
       lightOverlay.style.removeProperty('background-color');
       window.removeEventListener('resize', sizeLightOverlay);
       document.documentElement.classList.remove('is-hero-transitioning');
+      heldGauge.remove();
+      targetFeedback.classList.remove('is-held');
       transitionRunning = false;
+      if (hero.hidden || !targetPointerInside) resetTargetFeedback();
+      else queueTargetFeedback();
     }
   });
 
@@ -2649,7 +2673,7 @@ footer { padding-block: 1.5rem }
   viewport.addEventListener('pointerleave', (event) => {
     if (event.pointerType === 'mouse') {
       targetPointerInside = false;
-      resetTargetFeedback();
+      if (!transitionRunning) resetTargetFeedback();
     }
     if (transitionRunning || event.pointerType !== 'mouse') return;
     lensHovering = false;
