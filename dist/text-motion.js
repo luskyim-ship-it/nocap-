@@ -1,6 +1,6 @@
 {
   const targets = [...document.querySelectorAll(
-    '#hero .label, #hero h1, main section:not(#hero) h2, .product-cap-copy h3, .product-shape-copy h3, .product-valve-copy h3, #type .statement'
+    '#hero .label, #hero h1, main section:not(#hero) h2:not(.persuasion-question), .product-cap-copy h3, .product-shape-copy h3, .product-valve-copy h3, #type .statement'
   )];
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const segmenter = new Intl.Segmenter(document.documentElement.lang, { granularity: 'grapheme' });
@@ -21,6 +21,13 @@
     if (!state.float) return;
     if (state.visible && !paused && !preference.matches && !document.hidden) state.float.play();
     else state.float.pause();
+  }
+
+  function syncAssembly(element, state) {
+    const progress = Number(element.dataset.assemblyProgress);
+    for (const animation of state.assembly) {
+      animation.currentTime = progress * state.assemblyDuration;
+    }
   }
 
   function start(element) {
@@ -63,7 +70,12 @@
       state.float = wrapper.animate(floatFrames, { duration: 4500, iterations: Infinity });
       syncFloat(state);
     }
-    state.assembly = letters.map((letter, index) => {
+    const productHeading = element.closest('.product-copy-slot');
+    const rearHeading = element.closest('.product-valve-copy')
+      ? document.querySelector('.product-valve-rear h3') : null;
+    if (rearHeading) rearHeading.replaceChildren(wrapper.cloneNode(true));
+    const rearLetters = rearHeading?.querySelectorAll('.text-assembly-letter');
+    state.assembly = letters.flatMap((letter, index) => {
       const x = (Math.random() * 2 - 1) * 90;
       const y = (Math.random() * 2 - 1) * 5;
       const z = -Math.random() * 170;
@@ -78,10 +90,22 @@
             rotateY(${10 * remaining}deg) rotateZ(0deg) scale(${0.6 + 0.4 * progress})`
         };
       });
-      return letter.animate(frames, {
-        duration: 1050, delay: index * 80, easing: 'cubic-bezier(0.16,1,0.3,1)', fill: 'both'
-      });
+      const timing = {
+        duration: 1050, delay: index * 80,
+        easing: productHeading ? 'cubic-bezier(0.33,0.15,0.32,1)' : 'cubic-bezier(0.16,1,0.3,1)',
+        fill: 'both'
+      };
+      const layers = rearLetters ? [letter, rearLetters[index]] : [letter];
+      return layers.map(layer => layer.animate(frames, timing));
     });
+
+    if (productHeading) {
+      state.assemblyDuration = 1050 + (letters.length - 1) * 80;
+      state.assembly.forEach(animation => animation.pause());
+      element.addEventListener('productcopyprogress', () => syncAssembly(element, state));
+      syncAssembly(element, state);
+      return;
+    }
 
     const complete = () => {
       state.assembly.forEach(animation => animation.cancel());
@@ -96,12 +120,16 @@
     for (const { target, isIntersecting } of entries) {
       const state = states.get(target);
       state.visible = isIntersecting;
-      if (isIntersecting) start(target);
+      if (isIntersecting && !target.closest('.product-copy-slot')) start(target);
       syncFloat(state);
     }
   });
   targets.forEach(element => {
     observer.observe(element);
+    if (element.closest('.product-copy-slot')) {
+      element.addEventListener('productcopyprogress', () => start(element));
+      if (element.dataset.assemblyProgress !== undefined) start(element);
+    }
     if (element.closest('#hero')) {
       const rect = element.getBoundingClientRect();
       states.get(element).visible = rect.bottom > 0 && rect.top < innerHeight;
@@ -116,12 +144,20 @@
   });
   document.addEventListener('visibilitychange', () => states.forEach(syncFloat));
   window.addEventListener('resize', () => {
-    states.forEach(state => state.assembly?.forEach(animation => animation.finish()));
+    for (const [element, state] of states) {
+      if (!element.closest('.product-copy-slot')) state.assembly?.forEach(animation => animation.finish());
+    }
   });
   preference.addEventListener('change', () => {
     control.hidden = preference.matches;
     for (const [element, state] of states) {
-      if (preference.matches) state.assembly?.forEach(animation => animation.finish());
+      if (element.closest('.product-copy-slot')) {
+        if (preference.matches) state.assembly?.forEach(animation => { animation.currentTime = state.assemblyDuration; });
+        else {
+          start(element);
+          if (state.assembly) syncAssembly(element, state);
+        }
+      } else if (preference.matches) state.assembly?.forEach(animation => animation.finish());
       else if (state.visible) start(element);
       syncFloat(state);
     }
