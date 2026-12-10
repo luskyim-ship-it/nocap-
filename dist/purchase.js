@@ -4,14 +4,28 @@
   const spacer = view.querySelector('.purchase-scroll-spacer');
   const scene = view.querySelector('.purchase-scene');
   const card = scene.querySelector('.purchase-card');
+  const display = card.querySelector('.purchase-display');
+  const purchaseModel = display.querySelector('.purchase-model');
+  const surface = card.querySelector('.purchase-card-surface');
+  const cutoutResize = new ResizeObserver(() => {
+    if (!display.offsetWidth) return;
+    const cardBounds = card.getBoundingClientRect();
+    const bounds = display.getBoundingClientRect();
+    surface.style.setProperty('--purchase-display-left', (bounds.left - cardBounds.left + card.scrollLeft) + 'px');
+    surface.style.setProperty('--purchase-display-top', (bounds.top - cardBounds.top + card.scrollTop) + 'px');
+    surface.style.setProperty('--purchase-display-width', bounds.width + 'px');
+    surface.style.setProperty('--purchase-display-height', bounds.height + 'px');
+  });
+  cutoutResize.observe(card);
+  cutoutResize.observe(display);
   const items = [...card.querySelectorAll('[data-purchase-reveal]')];
   const overlay = document.querySelector('.purchase-ocean');
   const video = overlay.querySelector('video');
   const canvas = overlay.querySelector('canvas');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const intro = [...stage.querySelectorAll(':scope > .product-visual, :scope > .product-copy-stack, :scope > .product-navigation')];
-  const swapTime = 1.55;
-  const emptyTime = 3.92;
+  const swapTime = 1.74;
+  const emptyTime = 4;
   const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
   const smooth = (from, to, t) => {
     const x = clamp((t - from) / (to - from));
@@ -97,6 +111,7 @@
     }
 
     buy.classList.add('is-confirmed');
+    playBuyRipple('confirmation');
     showPurchaseStatus('구매 완료 미리보기입니다. 실제 결제는 진행되지 않았습니다.');
     if (press) {
       buy.animate([{ scale: .96 }, { scale: 1 }], { duration: 450, easing });
@@ -221,17 +236,27 @@
   let drawRipple;
   let rippleFrame = 0;
   let rippleFade;
+  let confirmationRipple = false;
   let buyHovered = false;
 
-  function playBuyRipple() {
-    if (motion.matches || rippleFrame || rippleFade || buy.classList.contains('is-confirming')) return;
+  function playBuyRipple(trigger = 'hover') {
+    if (motion.matches) return;
+    const confirmed = trigger === 'confirmation';
+    if (!confirmed && (rippleFrame || rippleFade || buy.classList.contains('is-confirming'))) return;
     const width = Math.round(ripple.clientWidth * devicePixelRatio);
     const height = Math.round(ripple.clientHeight * devicePixelRatio);
     if (!width || !height) return;
-    ripple.width = width;
-    ripple.height = height;
+    if (confirmed) {
+      cancelAnimationFrame(rippleFrame);
+      rippleFrame = 0;
+      rippleFade?.cancel();
+      rippleFade = null;
+    }
+    if (ripple.width !== width) ripple.width = width;
+    if (ripple.height !== height) ripple.height = height;
     drawRipple = drawRipple === undefined ? prepareRipple() : drawRipple;
     if (!drawRipple) return;
+    confirmationRipple = confirmed;
     const started = performance.now();
     function expand(now) {
       const elapsed = now - started;
@@ -240,6 +265,7 @@
       const onset = .6 * smooth(0, 85, elapsed) * (1 - smooth(230, 1000, elapsed));
       drawRipple(sweep, onset);
       rippleFrame = sweep < 1 ? requestAnimationFrame(expand) : 0;
+      if (!rippleFrame) confirmationRipple = false;
     }
     rippleFrame = requestAnimationFrame(expand);
   }
@@ -253,18 +279,18 @@
   buy.addEventListener('pointerleave', event => {
     if (event.pointerType !== 'mouse') return;
     buyHovered = false;
-    if (!rippleFrame || rippleFade) return;
+    if (!rippleFrame || rippleFade || confirmationRipple) return;
     rippleFade = ripple.animate([{ opacity: 1 }, { opacity: 0 }], {
       duration: 350, easing: 'ease-out', fill: 'forwards'
     });
-    rippleFade.finished.then(() => {
+    rippleFade.onfinish = () => {
       cancelAnimationFrame(rippleFrame);
       rippleFrame = 0;
       drawRipple(0);
       rippleFade.cancel();
       rippleFade = null;
       if (buyHovered) playBuyRipple();
-    });
+    };
   });
 
   function createOceanRenderer() {
@@ -288,136 +314,32 @@
       '}'
     ].join('\n'));
     const fragment = compile(gl.FRAGMENT_SHADER, `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
 precision mediump float;
-#endif
 
 uniform sampler2D ocean;
 uniform vec2 crop;
-uniform vec2 texelSize;
-uniform vec2 outputSize;
 uniform float seal;
-uniform float retreat;
 varying vec2 texturePosition;
 
-float greenScreen(vec3 color) {
-  float redGap = color.g - color.r;
-  float blueGap = color.g - color.b;
-  float green = smoothstep(0.003, 0.048, min(redGap, blueGap));
-  float fringe = smoothstep(-0.035, 0.006, blueGap) * smoothstep(0.014, 0.085, redGap);
-  return max(green, fringe);
-}
-
-float spill(vec3 color) {
-  float excess = color.g - mix(color.r, color.b, 0.73);
-  return smoothstep(0.005, 0.085, excess) * smoothstep(0.035, 0.18, color.g - color.r);
-}
-
-vec4 waterSample(vec2 uv) {
-  vec3 color = texture2D(ocean, uv).rgb;
-  float clean = (1.0 - greenScreen(color)) * (1.0 - smoothstep(0.08, 0.6, spill(color)));
-  return vec4(color * clean, clean);
+vec4 coverSample(vec2 uv) {
+  vec4 water = texture2D(ocean, uv);
+  float weight = smoothstep(0.5, 0.98, water.a);
+  return vec4(water.rgb * weight, weight);
 }
 
 void main() {
   vec2 uv = (texturePosition - 0.5) * crop + 0.5;
-  vec3 source = texture2D(ocean, uv).rgb;
-  float center = greenScreen(source);
-  vec2 radius = max(texelSize * 4.5, crop / outputSize * 1.15);
-  vec2 dx = vec2(radius.x, 0.0);
-  vec2 dy = vec2(0.0, radius.y);
-  vec3 l = texture2D(ocean, uv - dx).rgb;
-  vec3 r = texture2D(ocean, uv + dx).rgb;
-  vec3 d = texture2D(ocean, uv - dy).rgb;
-  vec3 u = texture2D(ocean, uv + dy).rgb;
-  vec4 axes = vec4(greenScreen(l), greenScreen(r), greenScreen(d), greenScreen(u));
-  float nearGreen = dot(axes, vec4(0.25));
-  float spread = max(max(axes.x, axes.y), max(axes.z, axes.w));
-
-  float spillAmount = spill(source);
-  if (max(center, spread) < 0.007 && spillAmount < 0.045) {
-    gl_FragColor = vec4(source, 1.0);
-    return;
-  }
-  if (min(center, min(min(axes.x, axes.y), min(axes.z, axes.w))) > 0.995 && seal < 0.001) {
-    gl_FragColor = vec4(0.0);
-    return;
-  }
-
-  vec2 a = (dx + dy) * 0.707;
-  vec2 b = (dx - dy) * 0.707;
-  vec4 corners = vec4(greenScreen(texture2D(ocean, uv + a).rgb),
-                      greenScreen(texture2D(ocean, uv - a).rgb),
-                      greenScreen(texture2D(ocean, uv + b).rgb),
-                      greenScreen(texture2D(ocean, uv - b).rgb));
-  float neighborGreen = mix(nearGreen, dot(corners, vec4(0.25)), 0.34);
-  float neighborhood = max(spread, max(max(corners.x, corners.y), max(corners.z, corners.w)));
-  // Look beyond the compression fringe before classifying a cyan pixel as spill.
-  vec2 search = texelSize * 12.0;
-  vec2 across = vec2(search.x, 0.0), down = vec2(0.0, search.y);
-  vec4 context = vec4(greenScreen(texture2D(ocean, uv + across).rgb),
-                      greenScreen(texture2D(ocean, uv - across).rgb),
-                      greenScreen(texture2D(ocean, uv + down).rgb),
-                      greenScreen(texture2D(ocean, uv - down).rgb));
-  float outside = max(max(context.x, context.y), max(context.z, context.w));
-  float wideGreen = dot(context, vec4(0.25));
-  float boundary = smoothstep(0.025, 0.65, max(max(neighborhood, center), outside * 0.88));
-  if (boundary < 0.004) {
-    gl_FragColor = vec4(source, 1.0);
-    return;
-  }
-  float paleFoam = smoothstep(0.48, 0.83, min(source.r, min(source.g, source.b)))
-                 * (1.0 - smoothstep(0.025, 0.15, max(source.r, max(source.g, source.b))
-                                                       - min(source.r, min(source.g, source.b))));
-
-  // A smooth local matte removes isolated codec blocks without blurring opaque water.
-  float trim = smoothstep(0.12, 0.88, neighborhood);
-  float outerFilm = outside * smoothstep(0.07, 0.62, spillAmount);
-  // Resolve the inner contour at roughly one display pixel, independent of the wider cleanup.
-  vec2 pixel = max(texelSize * 0.65, crop / outputSize);
-  float subpixel = (greenScreen(texture2D(ocean, uv + pixel).rgb)
-                  + greenScreen(texture2D(ocean, uv - pixel).rgb)
-                  + greenScreen(texture2D(ocean, uv + vec2(pixel.x, -pixel.y)).rgb)
-                  + greenScreen(texture2D(ocean, uv + vec2(-pixel.x, pixel.y)).rgb)) * 0.25;
-  float centerMatte = mix(center, subpixel, 0.38 * (1.0 - paleFoam));
-  float key = max(centerMatte, mix(trim, neighborGreen, 0.26));
-  float feather = smoothstep(0.015, 0.88, mix(neighborGreen, wideGreen, 0.45));
-  key = max(centerMatte, mix(key, feather, retreat * 0.85));
-  key = mix(key, center, paleFoam * (1.0 - neighborhood) * 0.7);
-  float clear = smoothstep(0.82, 0.995, min(center, neighborGreen));
-  key = mix(key, 1.0, clear);
-  float alpha = 1.0 - key;
-
-  vec3 corrected = source;
-  if (boundary * max(spillAmount, center) > 0.006 && alpha > 0.001) {
-    // Sample actual clean water on both sides of the contour. Keyed samples carry no color.
-    vec4 donors = waterSample(uv - across) + waterSample(uv + across)
-                + waterSample(uv - down) + waterSample(uv + down);
-    donors += (waterSample(uv - across * 2.0) + waterSample(uv + across * 2.0)
-             + waterSample(uv - down * 2.0) + waterSample(uv + down * 2.0)) * 0.8;
-    vec3 tint = donors.rgb / max(donors.a, 0.001);
-    // Keep reconstruction tied to sampled blue-water chroma, even on a heavily tinted fringe.
-    float blueChroma = smoothstep(0.015, 0.2, tint.b - tint.r);
-    vec3 blueTint = vec3(tint.r, mix(tint.r, tint.b, 0.64), tint.b);
-    tint = mix(tint, blueTint, smoothstep(0.01, 0.42, spillAmount) * blueChroma);
-    float brightness = clamp((source.b + 0.12) / (tint.b + 0.12), 0.82, 1.22);
-    float correction = boundary * smoothstep(0.008, 0.28, max(spillAmount, center)) * (1.0 - paleFoam * 0.8);
-    corrected = mix(source, tint * brightness, correction * smoothstep(0.02, 0.5, donors.a));
-    // Completely keyed texels without a clean donor cannot be safely reconstructed.
-    alpha *= mix(1.0, smoothstep(0.02, 0.5, donors.a), max(center, outerFilm));
-  }
-
-  float cover = (1.0 - alpha) * seal;
+  vec4 water = texture2D(ocean, uv);
+  float cover = (1.0 - water.a) * seal;
   vec3 fill = vec3(0.0);
   if (cover > 0.0) {
-    vec4 water = waterSample(uv + vec2(0.17, 0.09)) * 2.0
-               + waterSample(uv + vec2(0.28, 0.12))
-               + waterSample(uv + vec2(0.4, 0.22));
-    fill = mix(vec3(0.23, 0.42, 0.57), water.rgb / max(water.a, 0.001), smoothstep(0.0, 0.65, water.a));
+    vec4 samples = coverSample(uv + vec2(0.18, 0.12)) * 2.0
+                 + coverSample(uv + vec2(0.31, 0.17))
+                 + coverSample(uv + vec2(0.43, 0.24));
+    fill = mix(vec3(0.23, 0.42, 0.57), samples.rgb / max(samples.a, 0.001),
+               smoothstep(0.0, 0.65, samples.a));
   }
-  gl_FragColor = vec4(corrected * alpha + fill * cover, alpha + cover);
+  gl_FragColor = vec4(water.rgb * water.a + fill * cover, water.a + cover);
 }
     `);
     const program = gl.createProgram();
@@ -440,10 +362,7 @@ void main() {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const crop = gl.getUniformLocation(program, 'crop');
-    const texelSize = gl.getUniformLocation(program, 'texelSize');
-    const outputSize = gl.getUniformLocation(program, 'outputSize');
     const seal = gl.getUniformLocation(program, 'seal');
-    const retreat = gl.getUniformLocation(program, 'retreat');
 
     let textureWidth = 0;
     let textureHeight = 0;
@@ -460,11 +379,8 @@ void main() {
       }
       const ratio = (w / h) / (video.videoWidth / video.videoHeight);
       gl.uniform2f(crop, Math.min(1, ratio), Math.min(1, 1 / ratio));
-      gl.uniform2f(texelSize, 1 / video.videoWidth, 1 / video.videoHeight);
-      gl.uniform2f(outputSize, width, height);
-      // The source retains a small keyed corner at the swap. Close it with water from the same frame.
-      gl.uniform1f(seal, smooth(1.48, swapTime, time) * (1 - smooth(1.57, 1.72, time)));
-      gl.uniform1f(retreat, smooth(1.65, 2.05, time));
+      // Briefly extend the wave over the last transparent corner while the section changes.
+      gl.uniform1f(seal, smooth(1.61, swapTime, time) * (1 - smooth(1.77, 1.94, time)));
       if (textureWidth !== video.videoWidth || textureHeight !== video.videoHeight) {
         textureWidth = video.videoWidth;
         textureHeight = video.videoHeight;
@@ -481,6 +397,7 @@ void main() {
   let waitingSince = 0;
   let loadTimer = 0;
   let requestedProgress = 0;
+  let leavingPurchase = false;
   let transitionFrame = 0;
   let seekPending = false;
   let seekTimer = 0;
@@ -511,11 +428,106 @@ void main() {
     return 1 - (1 - (low + high) / 2) ** 3;
   }
 
+  let modelDrag = null;
+  let modelReturnFrame = 0;
+  let modelYaw = 0;
+  const frontPolarAngle = 83;
+  let modelPolarAngle = frontPolarAngle;
+
+  function setPurchaseModelOrbit(yaw, polarAngle = frontPolarAngle) {
+    modelYaw = yaw;
+    modelPolarAngle = Math.max(1, Math.min(179, polarAngle));
+    const orbit = `${yaw}deg ${modelPolarAngle}deg auto`;
+    if (purchaseModel.getAttribute('camera-orbit') !== orbit) {
+      purchaseModel.setAttribute('camera-orbit', orbit);
+      purchaseModel.jumpCameraToGoal?.();
+    }
+  }
+
+  function stopPurchaseModelDrag() {
+    cancelAnimationFrame(modelReturnFrame);
+    modelReturnFrame = 0;
+    const pointer = modelDrag?.pointer;
+    modelDrag = null;
+    if (pointer !== undefined && purchaseModel.hasPointerCapture(pointer)) {
+      purchaseModel.releasePointerCapture(pointer);
+    }
+  }
+
+  purchaseModel.addEventListener('pointerdown', event => {
+    if (scene.inert || modelDrag || event.pointerType !== 'mouse' || event.button !== 0) return;
+    stopPurchaseModelDrag();
+    modelDrag = {
+      pointer: event.pointerId, x: event.clientX, y: event.clientY,
+      time: event.timeStamp, yawSpeed: 0, polarSpeed: 0
+    };
+    purchaseModel.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  });
+
+  purchaseModel.addEventListener('pointermove', event => {
+    if (event.pointerId !== modelDrag?.pointer) return;
+    const yawDelta = (modelDrag.x - event.clientX) * 0.26;
+    const polarDelta = (modelDrag.y - event.clientY) * 0.26;
+    const elapsed = Math.max(8, event.timeStamp - modelDrag.time);
+    const previousPolarAngle = modelPolarAngle;
+    setPurchaseModelOrbit(modelYaw + yawDelta, modelPolarAngle + polarDelta);
+    modelDrag.yawSpeed = Math.max(-0.24, Math.min(0.24, yawDelta / elapsed));
+    modelDrag.polarSpeed = Math.max(-0.24, Math.min(0.24, (modelPolarAngle - previousPolarAngle) / elapsed));
+    modelDrag.x = event.clientX;
+    modelDrag.y = event.clientY;
+    modelDrag.time = event.timeStamp;
+  });
+
+  function releasePurchaseModel(event) {
+    if (event.pointerId !== modelDrag?.pointer) return;
+    const idle = event.timeStamp - modelDrag.time;
+    const momentum = event.type === 'pointerup' ? 1 - clamp(idle / 100) : 0;
+    const yawSpeed = modelDrag.yawSpeed * momentum;
+    const polarSpeed = modelDrag.polarSpeed * momentum;
+    stopPurchaseModelDrag();
+    if (motion.matches) {
+      setPurchaseModelOrbit(0);
+      return;
+    }
+
+    const startYaw = modelYaw;
+    const coastTime = 280;
+    const startPolar = modelPolarAngle;
+    const coastYaw = startYaw + yawSpeed * coastTime / 2;
+    const coastPolar = Math.max(1, Math.min(179, startPolar + polarSpeed * coastTime / 2));
+    const frontYaw = 360 * Math.round(coastYaw / 360);
+    const start = performance.now();
+    function settle(now) {
+      const elapsed = now - start;
+      if (elapsed < coastTime) {
+        const progress = elapsed / coastTime;
+        const distance = coastTime * (progress - progress ** 2 / 2);
+        setPurchaseModelOrbit(startYaw + yawSpeed * distance, startPolar + polarSpeed * distance);
+      } else {
+        const progress = smooth(coastTime, coastTime + 720, elapsed);
+        setPurchaseModelOrbit(progress === 1 ? 0 : coastYaw + (frontYaw - coastYaw) * progress,
+          coastPolar + (frontPolarAngle - coastPolar) * progress);
+        if (progress === 1) {
+          modelReturnFrame = 0;
+          return;
+        }
+      }
+      modelReturnFrame = requestAnimationFrame(settle);
+    }
+    modelReturnFrame = requestAnimationFrame(settle);
+  }
+
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    purchaseModel.addEventListener(event, releasePurchaseModel);
+  }
+
   function renderPurchase(time, ready = false, immediate = false) {
     const visible = time >= swapTime;
     const wasVisible = stage.classList.contains('is-purchase-visible');
     stage.classList.toggle('is-purchase-visible', visible && !motion.matches);
     stage.classList.toggle('is-purchase-ready', ready && !motion.matches);
+    const wasReady = !scene.inert;
     scene.inert = !ready;
     for (const element of intro) element.inert = visible && !motion.matches;
     if (wasVisible !== stage.classList.contains('is-purchase-visible')) {
@@ -526,7 +538,12 @@ void main() {
     const entrance = immediate || ready ? 1 : progress === 0 ? 0 : easeCard(progress);
     const distance = (document.documentElement.clientWidth + card.offsetWidth) / 2 + 24;
     card.style.setProperty('--purchase-card-x', distance * (1 - entrance) + 'px');
-    card.style.setProperty('--purchase-circle-scale', String(.9 + .1 * entrance));
+    const modelProgress = motion.matches || ready || immediate ? 1 : progress;
+    if (!ready || !wasReady) {
+      stopPurchaseModelDrag();
+      setPurchaseModelOrbit(leavingPurchase ? 0 : -330 * (1 - entrance));
+    }
+    purchaseModel.style.setProperty('--purchase-model-opacity', smooth(0, 0.48, modelProgress));
     items.forEach((item, index) => {
       const t = ready || immediate ? 1 : clamp((time - 2.36 - .06 * index) / .4);
       const show = 1 - (1 - t) ** 2;
@@ -542,7 +559,9 @@ void main() {
     renderPurchase(visible ? emptyTime : 0, visible, visible);
   }
 
-  function isSweeping() { return requestedProgress > 0 && requestedProgress < 1 && !motion.matches }
+  function isSweeping() {
+    return requestedProgress > 0 && requestedProgress < 1 && !motion.matches;
+  }
 
   function paintOcean(time) {
     if (!isSweeping() || videoFailed) return;
@@ -568,7 +587,9 @@ void main() {
     if (motion.matches || automaticOcean || headerOcean) return;
     const travel = spacer.offsetHeight;
     const traveled = -view.getBoundingClientRect().top - introDistance();
-    requestedProgress = travel ? traveled >= travel - 1 ? 1 : clamp(traveled / travel) : 0;
+    const nextProgress = travel ? traveled >= travel - 1 ? 1 : clamp(traveled / travel) : 0;
+    if (nextProgress !== requestedProgress) leavingPurchase = nextProgress < requestedProgress;
+    requestedProgress = nextProgress;
 
     if (!isSweeping()) {
       overlay.hidden = true;
@@ -627,6 +648,7 @@ void main() {
     if (!automaticOcean) return;
     const { direction, started, startTime } = automaticOcean;
     const reversing = direction < 0;
+    leavingPurchase = reversing;
     const time = reversing
       ? Math.max(0, startTime - (performance.now() - started) / 1000)
       : video.currentTime;
@@ -652,13 +674,17 @@ void main() {
     if (automaticOcean) automaticOcean.frame = requestAnimationFrame(followAutomaticOcean);
   }
 
+  function goToPurchase(time) {
+    const top = motion.matches ? scene.getBoundingClientRect().top :
+      view.getBoundingClientRect().top + introDistance() + spacer.offsetHeight;
+    window.scrollBy({ top, behavior: 'instant' });
+    renderPurchase(time, time >= emptyTime, motion.matches);
+  }
+
   function swapHeaderDestination(playback, time) {
     playback.swapped = true;
     if (playback.destination === 'shop') {
-      const top = motion.matches ? scene.getBoundingClientRect().top :
-        view.getBoundingClientRect().top + introDistance() + spacer.offsetHeight;
-      window.scrollBy({ top, behavior: 'instant' });
-      renderPurchase(time, time >= emptyTime, motion.matches);
+      goToPurchase(time);
     } else {
       renderPurchase(motion.matches ? emptyTime : 0, motion.matches, motion.matches);
       playback.navigate();
@@ -722,6 +748,7 @@ void main() {
       return;
     }
 
+    leavingPurchase = destination !== 'shop';
     const playback = { destination, navigate, frame: 0, swapped: false };
     headerOcean = playback;
     setupOcean();
@@ -778,6 +805,7 @@ void main() {
     }
 
     requestedProgress = 0;
+    leavingPurchase = false;
     overlay.hidden = false;
     video.currentTime = 0;
     video.play().then(() => {

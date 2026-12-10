@@ -437,7 +437,6 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   position: absolute;
   inset: -18px 0 0;
   background: linear-gradient(rgb(255 255 255 / 38%), rgb(255 255 255 / 38%)), center / cover no-repeat url('product-intro-background.png');
-  transform: translateY(var(--product-background-drift, 0px));
 }
 .product-visual {
   position: relative;
@@ -504,6 +503,8 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   scale: calc(var(--product-valve-hover-scale) / var(--valve-render-density));
 }
 .product-stage { transition: --product-valve-hover-scale 900ms cubic-bezier(.37, 0, .25, 1) }
+html.is-returning-to-product { overflow: hidden }
+.is-returning-to-product .product-stage { transition: none }
 .product-stage.is-valve-revealed[data-valve-zoom="true"] { --product-valve-hover-scale: 1.3 }
 @media (prefers-reduced-motion: reduce) {
   .product-stage { transition: none }
@@ -692,6 +693,19 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 
 /* First product scene from the 윤동규 branch. */
 .product-background-window { isolation: isolate }
+.product-area-backgrounds {
+  position: absolute;
+  inset: 0;
+  opacity: var(--product-area-stack-opacity, 1);
+}
+.product-stage:not(.is-purchase-visible) .product-intro-sand-base { opacity: 1 }
+.product-area-sand {
+  position: absolute;
+  inset: -18px 0 0;
+  background: center / cover no-repeat var(--product-area-image);
+  opacity: var(--product-area-opacity, 0);
+}
+.product-stage.is-purchase-visible .product-area-sand { visibility: hidden }
 .product-intro-sand-base,
 .product-background-window::after {
   position: absolute;
@@ -701,7 +715,6 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 .product-intro-sand-base {
   inset: -18px 0 0;
   background: center / cover no-repeat url("product-intro-custom.jpg");
-  transform: translateY(var(--product-background-drift, 0px));
 }
 .product-background-window::after {
   content: '';
@@ -847,6 +860,12 @@ float waterRipple(vec2 point, float progress) {
       <feFlood flood-color="#796351" result="groove-color"/>
       <feComposite in="groove-color" in2="softened-groove" operator="in"/>
     </filter>
+    <filter id="purchase-warm-shadows" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values=".9932 -.0229 -.0023 0 .032
+                                           .0012 1.0041 .0004 0 -.0057
+                                           .0081 .0272 1.0027 0 -.038
+                                           0 0 0 1 0"/>
+    </filter>
     <filter id="product-water-reflection" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
       <feFlood class="product-water-reflection" x="-.1" y=".58" width="1.2" height=".6" flood-color="#65b7ff" result="water-tint"/>
       <feGaussianBlur in="water-tint" x="0" y="0" width="1" height="1" stdDeviation=".13" result="soft-tint"/>
@@ -856,7 +875,14 @@ float waterRipple(vec2 point, float progress) {
     </filter>
   </defs>
 </svg>
-<div class="product-background-window" aria-hidden="true"><div class="product-intro-sand-base"></div></div>
+<div class="product-background-window" aria-hidden="true">
+  <div class="product-intro-sand-base"></div>
+  <div class="product-area-backgrounds">
+    <div class="product-area-sand" style="--product-area-image: url('product-area-2.jpg')"></div>
+    <div class="product-area-sand" style="--product-area-image: url('product-area-3.jpg')"></div>
+    <div class="product-area-sand" style="--product-area-image: url('product-area-4.jpg')"></div>
+  </div>
+</div>
 <figure class="product-visual">
   <model-viewer class="product-model" src="NOCAP_product_current.glb" environment-image="NOCAP_studio.hdr" tone-mapping="agx" exposure="1.569" poster="nocap-product.webp"
                 alt="NOCAP 올인원 모이스처 로션 제품의 3D 모델" camera-orbit="0deg 83deg auto"
@@ -883,7 +909,15 @@ float waterRipple(vec2 point, float progress) {
 </nav>
 <section class="purchase-scene" aria-labelledby="purchase-title" inert>
   <article class="purchase-card">
-    <div class="purchase-display" aria-hidden="true"></div>
+    <div class="purchase-card-surface" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+    </div>
+    <div class="purchase-display">
+      <model-viewer class="purchase-model" src="NOCAP_product_current.glb" environment-image="NOCAP_studio.hdr"
+                    tone-mapping="agx" exposure="1.78" alt="NOCAP 올인원 모이스처 로션 제품의 3D 모델"
+                    camera-orbit="0deg 83deg auto" interaction-prompt="none" loading="eager" tabindex="-1">
+      </model-viewer>
+    </div>
     <div class="purchase-details">
       <button class="purchase-favorite" type="button" aria-label="찜하기" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
@@ -925,7 +959,7 @@ float waterRipple(vec2 point, float progress) {
 </section>
 </main>
 <div class="purchase-ocean" hidden aria-hidden="true">
-  <video src="ocean-sweep.mp4" preload="auto" muted playsinline></video>
+  <video src="ocean-transition.webm" preload="auto" muted playsinline></video>
   <canvas></canvas>
 </div>
 <div class="hero-light-overlay" aria-hidden="true">
@@ -1255,6 +1289,7 @@ float waterRipple(vec2 point, float progress) {
   const product = document.querySelector('#product');
   const productModel = product.querySelector('.product-model');
   const productVisual = product.querySelector('.product-visual');
+  const productAreaBackgrounds = product.querySelectorAll('.product-area-sand');
   const productCopyStack = product.querySelector('.product-copy-stack');
   const productCopySlots = [...productCopyStack.children];
   const productNavigation = product.querySelector('.product-navigation');
@@ -1321,6 +1356,8 @@ float waterRipple(vec2 point, float progress) {
   const faceRim = faceLight.querySelector('.hero-face-light-rim');
   const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
   let transitionRunning = false;
+  let productReturn = null;
+  let productFrontRadius;
   let productIntroRequested = false;
   let productIntroStarted = false;
   let productIntroFinished = false;
@@ -1357,6 +1394,7 @@ float waterRipple(vec2 point, float progress) {
     const cameraYaw = yaw + axialYaw + (productShapeSpin - 48) * shapeView * capView * (1 - valveView);
     productModel.setAttribute('camera-orbit', `${cameraYaw}deg ${cameraPitch}deg auto`);
     productModel.jumpCameraToGoal();
+    if (!capView && !shapeView && !valveView) productFrontRadius = productModel.getCameraOrbit().radius;
   }
 
   function animateProductOrbit(now) {
@@ -1396,7 +1434,7 @@ float waterRipple(vec2 point, float progress) {
   }
 
   function returnProductToFront() {
-    if (!productIntroFinished || productReturning || reducedMotion.matches) return;
+    if (!productIntroFinished || productReturning || productReturn || reducedMotion.matches) return;
 
     const { yaw, pitch } = productOrbit;
     const nearestFront = 360 * Math.round(yaw / 360);
@@ -1478,7 +1516,7 @@ float waterRipple(vec2 point, float progress) {
   }
 
   product.addEventListener('pointermove', event => {
-    if (!productIntroFinished || transitionRunning || reducedMotion.matches || event.pointerType !== 'mouse') return;
+    if (!productIntroFinished || transitionRunning || productReturn || reducedMotion.matches || event.pointerType !== 'mouse') return;
     setCapOrbitPhase();
     if (capOrbit.phase) {
       followCapOrbit(event);
@@ -1562,6 +1600,31 @@ float waterRipple(vec2 point, float progress) {
       return hit ? scene.target.worldToLocal(hit.point) : null;
     };
     const { AdditiveBlending, DirectionalLight, Mesh, ShaderMaterial, Vector3 } = await import('https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.core.js');
+    const purchaseViewer = document.querySelector('.purchase-model');
+    const purchaseScene = Object.getOwnPropertySymbols(purchaseViewer)
+      .map(key => purchaseViewer[key])
+      .find(value => value?.name === 'ModelScene' && value.element === purchaseViewer);
+
+    if (purchaseScene) {
+      const frontLight = new DirectionalLight(0xffffff, 0.55);
+      const offset = new Vector3();
+      purchaseScene.add(frontLight, frontLight.target);
+      const updateFrontLight = () => {
+        purchaseScene.target.getWorldPosition(frontLight.target.position);
+        offset.set(0, 0, 8).applyQuaternion(purchaseScene.getCamera().quaternion);
+        frontLight.position.copy(frontLight.target.position).add(offset);
+        purchaseScene.queueRender();
+      };
+      const balanceFrontLight = () => {
+        purchaseScene.environmentIntensity = 0.72;
+        updateFrontLight();
+      };
+      purchaseViewer.addEventListener('load', balanceFrontLight);
+      purchaseViewer.addEventListener('environment-change', balanceFrontLight);
+      purchaseViewer.addEventListener('camera-change', updateFrontLight);
+      if (purchaseViewer.loaded) balanceFrontLight();
+    }
+
     const capProjection = new Vector3();
     projectCapCenter = phase => {
       if (!productModel.loaded) return null;
@@ -1652,7 +1715,8 @@ float waterRipple(vec2 point, float progress) {
         const center = glint.viewCenter.value.copy(glint.modelCenter);
         scene.target.localToWorld(center);
         scene.getCamera().worldToLocal(center);
-        const nextStrength = (phase === 'valve' ? 0.23 : 0.18) * Math.sin(Math.PI * sweep) ** 2;
+        const nextStrength = (phase === 'valve' ? 0.23 : 0.18) * Math.sin(Math.PI * sweep) ** 2 *
+          (1 - (productReturn?.progress ?? 0));
         if (nextStrength > 0.001 || glint.strength.value !== 0) {
           glint.strength.value = nextStrength > 0.001 ? nextStrength : 0;
           glint.overlay.visible = glint.strength.value > 0;
@@ -1758,12 +1822,13 @@ float waterRipple(vec2 point, float progress) {
   }
 
   product.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse') return;
+    if (productReturn || event.pointerType !== 'mouse') return;
     productNotePointer = { x: event.clientX, y: event.clientY };
     scheduleProductCapNote();
   });
 
   product.addEventListener('pointerleave', () => {
+    if (productReturn) return;
     productNotePointer = null;
     productStage.dataset.capHover = '';
     productStage.dataset.valveZoom = 'false';
@@ -1817,11 +1882,33 @@ float waterRipple(vec2 point, float progress) {
     ...productDetailCopies.map(({ start, travel }) => ({ start, travel, entranceThreshold: 0.45 }))
   ];
 
+  function productCopyTravel(index) {
+    const slot = productCopySlots[index];
+    const next = productCopySlots[index + 1];
+    const gap = next ? next.offsetTop - slot.offsetTop - slot.offsetHeight : 0;
+    return Math.max(0, Math.min(48, gap / 2));
+  }
+
+  function paintProductCopy(index, opacity, drop) {
+    const slot = productCopySlots[index];
+    const copy = slot.firstElementChild;
+    copy.style.setProperty('--copy-opacity', opacity);
+    copy.style.setProperty('--copy-offset', drop + 'px');
+    if (slot === valveCopySlot) {
+      valveRearCopy.style.setProperty('--copy-opacity', opacity);
+      valveRearCopy.style.setProperty('--copy-offset', drop + 'px');
+    }
+    slot.setAttribute('aria-hidden', String(opacity === 0));
+  }
+
   function renderProductCopies(viewProgress) {
     const phases = copyTransitions.map(({ start, travel }) =>
       Math.max(0, Math.min(1, (viewProgress - start) / travel))
     );
     const eased = phases.map(progress => progress ** 2 * (3 - 2 * progress));
+    productAreaBackgrounds.forEach((layer, index) => {
+      layer.style.setProperty('--product-area-opacity', eased[index]);
+    });
     productValveLightStrength = eased.at(-1);
     let activeIndex = 0;
     let strongestOpacity = -1;
@@ -1834,8 +1921,7 @@ float waterRipple(vec2 point, float progress) {
           (1 - previous.entranceThreshold) * 1.65))
         : 1;
       const exit = eased[index] ?? 0;
-      const gap = next ? next.offsetTop - slot.offsetTop - slot.offsetHeight : 0;
-      const travel = Math.max(0, Math.min(48, gap / 2));
+      const travel = productCopyTravel(index);
       const midpoint = travel * (phases[index] ?? 0) / 2;
       const drop = midpoint + (travel - midpoint) * exit - (next && index ? (1 - entrance) * Math.min(20, travel / 2) : 0);
       const opacity = entrance * (1 - exit);
@@ -1843,13 +1929,7 @@ float waterRipple(vec2 point, float progress) {
         activeIndex = index;
         strongestOpacity = opacity;
       }
-      copy.style.setProperty('--copy-opacity', opacity);
-      copy.style.setProperty('--copy-offset', drop + 'px');
-      if (slot === valveCopySlot) {
-        valveRearCopy.style.setProperty('--copy-opacity', opacity);
-        valveRearCopy.style.setProperty('--copy-offset', drop + 'px');
-      }
-      slot.setAttribute('aria-hidden', String(opacity === 0));
+      paintProductCopy(index, opacity, drop);
       const heading = copy.querySelector('h3');
       if (heading) {
         // Give the letters the full transition to settle while the group fades in.
@@ -1901,15 +1981,13 @@ float waterRipple(vec2 point, float progress) {
     // Resize the actual WebGL viewport before zooming, not just its rendered pixels.
     productStage.style.setProperty('--product-valve-render-density', 1 + 0.8 * productValveBlend);
     productStage.style.setProperty('--product-valve-position-blend', valveView);
-    const backgroundStep = productRevealBlend * (1 + productShapeBlend) + productValveBlend;
-    productStage.style.setProperty('--product-background-drift', (6 * backgroundStep) + 'px');
     const valveOpacity = Math.max(0, (productValveBlend - 0.45) / 0.55);
     productStage.classList.toggle('is-valve-revealed', valveOpacity > 0);
     setCapOrbitPhase();
     updateValveLighting();
     scheduleProductShimmer();
     productStage.style.setProperty('--product-valve-opacity', valveOpacity);
-    productStage.style.setProperty('--product-model-roll', (-5 * shapeView * capView * (1 - valveView)) + 'deg');
+    productStage.style.setProperty('--product-model-roll', (5 * shapeView * capView * (1 - valveView)) + 'deg');
     if (productIntroFinished && !transitionRunning && !orbitFrame) {
       setProductOrbit(productOrbit.yaw, productOrbit.pitch);
     }
@@ -1943,6 +2021,7 @@ float waterRipple(vec2 point, float progress) {
   }
 
   function updateProductView() {
+    if (productReturn) return;
     const motionEnabled = !reducedMotion.matches;
     productStage.classList.toggle('is-scroll-led', motionEnabled);
     if (!motionEnabled || product.hidden) {
@@ -2124,7 +2203,7 @@ float waterRipple(vec2 point, float progress) {
 
   productNavDots.forEach((dot, index) => {
     dot.addEventListener('click', () => {
-      if (productNavigation.hidden || document.documentElement.classList.contains('is-header-ocean-playing')) return;
+      if (productReturn || productNavigation.hidden || document.documentElement.classList.contains('is-header-ocean-playing')) return;
       if (reducedMotion.matches) {
         const center = productCopySlots[index].getBoundingClientRect();
         window.scrollBy({ top: center.top + center.height / 2 - window.innerHeight / 2, behavior: 'instant' });
@@ -2208,7 +2287,7 @@ float waterRipple(vec2 point, float progress) {
   }
 
   function handleProductCopyInput(direction, repeated = false) {
-    if (reducedMotion.matches || product.hidden || transitionRunning) return false;
+    if (reducedMotion.matches || product.hidden || transitionRunning || productReturn) return false;
     const bounds = productView.getBoundingClientRect();
     if (bounds.top > 1 || bounds.bottom < productStage.offsetHeight - 1) return false;
     const introTravel = productView.offsetHeight - productStage.offsetHeight - purchaseScrollSpacer.offsetHeight;
@@ -2728,11 +2807,132 @@ float waterRipple(vec2 point, float progress) {
     productNotePointer = null;
     productStage.dataset.capHover = '';
     productStage.dataset.valveZoom = 'false';
-    resetProductNavTrail();
+    if (!productReturn) resetProductNavTrail();
+  }
+
+  function startProductReturn() {
+    const bounds = productView.getBoundingClientRect();
+    const introTravel = productView.offsetHeight - productStage.offsetHeight - purchaseScrollSpacer.offsetHeight;
+    if (reducedMotion.matches || !hero.hidden || bounds.top > 1 || -bounds.top > introTravel + 1 ||
+        productStage.classList.contains('is-purchase-visible') ||
+        document.documentElement.classList.contains('is-header-ocean-playing')) return false;
+    if (productViewProgress() <= copyTransitions[0].start) return true;
+
+    const orbit = productModel.getCameraOrbit?.();
+    const camera = Number.isFinite(orbit?.radius) && orbit.radius > 0 ? orbit : null;
+    const frontPhi = Math.PI * 83 / 180;
+    const direction = (theta, phi) => [Math.sin(phi) * Math.sin(theta), Math.cos(phi), Math.sin(phi) * Math.cos(theta)];
+    const from = camera && direction(camera.theta, camera.phi);
+    const to = direction(0, frontPhi);
+    const angle = from && Math.acos(Math.max(-1, Math.min(1, from.reduce((sum, value, index) => sum + value * to[index], 0))));
+    const sine = Math.sin(angle);
+    const radius = productFrontRadius || camera?.radius;
+    const mix = (start, end, amount) => start + (end - start) * amount;
+    const smooth = value => {
+      const t = Math.max(0, Math.min(1, value));
+      return t * t * (3 - 2 * t);
+    };
+
+    const stageStyle = getComputedStyle(productStage);
+    const stageProperties = [
+      ['--product-intro-background-opacity', 1, 1, ''],
+      ['--product-area-stack-opacity', 1, 0, ''],
+      ['--product-center-offset', 0, productStage.clientHeight / 2 - productVisual.offsetTop - productVisual.offsetHeight / 2, 'px'],
+      ['--product-valve-position-blend', 0, 0, ''],
+      ['--product-valve-render-density', 1, 1, ''],
+      ['--product-valve-hover-scale', 1, 1, ''],
+      ['--product-model-roll', 0, 0, 'deg']
+    ].map(([name, fallback, goal, unit]) => {
+      const value = parseFloat(stageStyle.getPropertyValue(name));
+      return { name, start: Number.isFinite(value) ? value : fallback, goal, unit };
+    });
+    const copies = productCopySlots.map((slot, index) => {
+      const style = slot.firstElementChild.style;
+      return {
+        opacity: parseFloat(style.getPropertyValue('--copy-opacity')) || 0,
+        offset: parseFloat(style.getPropertyValue('--copy-offset')) || 0,
+        travel: productCopyTravel(index)
+      };
+    });
+    const marker = productNavPosition ?? productNavCenters[0];
+    const valveLight = productValveLightStrength;
+
+    cancelAnimationFrame(productRevealFrame);
+    cancelAnimationFrame(orbitFrame);
+    cancelAnimationFrame(capOrbit.frame);
+    cancelAnimationFrame(productIntroFrame);
+    cancelAnimationFrame(productNoteFrame);
+    productRevealFrame = orbitFrame = capOrbit.frame = productIntroFrame = productNoteFrame = 0;
+    productNotePointer = null;
+    productStage.style.setProperty('--product-valve-hover-scale', stageStyle.getPropertyValue('--product-valve-hover-scale'));
+    productStage.dataset.capHover = '';
+    productStage.dataset.valveZoom = 'false';
+    productReturn = { progress: 0 };
+    document.documentElement.classList.add('is-returning-to-product');
+
+    const started = performance.now();
+    function animateReturn(now) {
+      const t = Math.min(1, (now - started) / 1500);
+      const progress = smooth(t);
+      productReturn.progress = progress;
+      for (const { name, start, goal, unit } of stageProperties) {
+        productStage.style.setProperty(name, mix(start, goal, progress) + unit);
+      }
+      if (camera) {
+        // Interpolate the viewing direction along the sphere instead of replaying intermediate sections.
+        const yawToFront = Math.atan2(Math.sin(camera.theta), Math.cos(camera.theta));
+        let yaw = mix(yawToFront, 0, progress);
+        let pitch = mix(camera.phi, frontPhi, progress);
+        if (sine > 0.001) {
+          const a = Math.sin((1 - progress) * angle) / sine;
+          const b = Math.sin(progress * angle) / sine;
+          const [x, y, z] = from.map((value, i) => a * value + b * to[i]);
+          yaw = Math.atan2(x, z);
+          pitch = Math.atan2(Math.hypot(x, z), y);
+        }
+        productModel.setAttribute('camera-orbit', `${yaw}rad ${pitch}rad ${mix(camera.radius, radius, progress)}m`);
+        productModel.jumpCameraToGoal();
+      }
+      productValveLightStrength = valveLight * (1 - progress);
+      updateValveLighting();
+
+      const exit = smooth(t / 0.53);
+      const enter = smooth((t - 0.43) / 0.57);
+      copies.forEach(({ opacity, offset, travel }, index) => {
+        if (index === 0) {
+          paintProductCopy(index, mix(opacity, 1, enter), mix(opacity ? offset : travel, 0, enter));
+        } else {
+          paintProductCopy(index, opacity * (1 - exit), mix(offset, -Math.min(20, travel / 2), exit));
+        }
+      });
+      if (Number.isFinite(marker) && productNavCenters.length) {
+        moveProductNavMarker(mix(marker, productNavCenters[0], t));
+      }
+
+      if (t < 1 && !reducedMotion.matches) {
+        requestAnimationFrame(animateReturn);
+        return;
+      }
+
+      resetProductForNavigation(false);
+      productStage.style.removeProperty('--product-valve-hover-scale');
+      productStage.style.removeProperty('--product-area-stack-opacity');
+      history.replaceState(history.state, '', '#product');
+      currentSection = sections.indexOf(product);
+      // The stage stays pinned during the animation. Commit the real scroll position after the visuals arrive.
+      window.scrollBy({ top: productView.getBoundingClientRect().top, behavior: 'instant' });
+      productReturn = null;
+      document.documentElement.classList.remove('is-returning-to-product');
+      updateProductView();
+      product.focus({ preventScroll: true });
+    }
+    requestAnimationFrame(animateReturn);
+    return true;
   }
 
   function navigateFromHeader(destination) {
     if (destination === 'shop') return;
+    if (destination === 'product' && startProductReturn()) return;
     const play = destination === 'play';
     resetProductForNavigation(play);
     history.replaceState(history.state, '', play ? '#hero' : '#product');
@@ -2768,7 +2968,7 @@ float waterRipple(vec2 point, float progress) {
 
   document.querySelector('.site-navigation').addEventListener('click', event => {
     const destination = event.target.closest('[data-destination]')?.dataset.destination;
-    if (!destination || transitionRunning) return;
+    if (!destination || transitionRunning || productReturn) return;
     document.dispatchEvent(new CustomEvent('nocap-header-navigation', {
       detail: {
         destination,

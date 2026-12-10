@@ -61,20 +61,46 @@ html.is-header-ocean-playing { overflow: hidden }
 
 .purchase-card {
   --purchase-muted: #425a70;
-  --purchase-ice: #eaf6fc;
+  --purchase-control-background: rgb(255 255 255 / 10%);
+  --purchase-control-hover-background: rgb(255 255 255 / 30%);
   width: min(84%, 1200px);
   max-height: calc(100svh - 2rem);
   overflow: auto;
   overscroll-behavior: auto;
   padding: clamp(2rem, 4vw, 3rem);
   border-radius: 28px;
-  background: #fff;
-  box-shadow: 0 16px 46px rgb(24 58 87 / 10%);
+  position: relative;
+  isolation: isolate;
+  --purchase-card-shadow: 0 5px 23px rgb(97 96 105 / 9%);
+  box-shadow: var(--purchase-card-shadow);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: stretch;
   gap: clamp(1.5rem, 4vw, 3.5rem);
   transform: translateX(var(--purchase-card-x, calc(50vw + 50% + 1.5rem)));
+}
+.purchase-card-surface {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: grid;
+  grid-template-columns: var(--purchase-display-left, 0px) var(--purchase-display-width, 100%) minmax(0, 1fr);
+  grid-template-rows: var(--purchase-display-top, 0px) var(--purchase-display-height, 100%) minmax(0, 1fr);
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+.purchase-card-surface > span {
+  background: rgb(255 255 255 / 8%);
+  backdrop-filter: blur(0);
+  transition: backdrop-filter .3s ease-in-out;
+}
+.purchase-card-surface > :nth-child(1) { grid-area: 1 / 1 / 2 / -1 }
+.purchase-card-surface > :nth-child(2) { grid-area: 2 / 1 / 3 / 2 }
+.purchase-card-surface > :nth-child(3) { grid-area: 2 / 3 / 3 / 4 }
+.purchase-card-surface > :nth-child(4) { grid-area: 3 / 1 / 4 / -1 }
+@media (hover: hover) {
+  .purchase-card:hover .purchase-card-surface > span { backdrop-filter: blur(3px) }
 }
 .purchase-scene.is-purchase-static .purchase-card { max-height: none; transform: none }
 
@@ -86,18 +112,24 @@ html.is-header-ocean-playing { overflow: hidden }
   place-items: center;
   overflow: hidden;
   border-radius: 21px;
-  background: var(--purchase-ice);
+  background: #fffcf8;
 }
-.purchase-display::before {
-  content: '';
+.purchase-model {
   position: absolute;
-  z-index: -1;
-  width: min(78%, 18rem);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #c9e7f5;
-  scale: var(--purchase-circle-scale, .9);
+  inset: 11%;
+  width: 78%;
+  height: 78%;
+  pointer-events: none;
+  filter: url(#purchase-warm-shadows);
+  opacity: var(--purchase-model-opacity, 0);
 }
+.purchase-scene:not([inert]) .purchase-model {
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+}
+.purchase-scene:not([inert]) .purchase-model:active { cursor: grabbing }
+.purchase-model::part(default-progress-bar) { display: none }
 .purchase-details {
   position: relative;
   min-width: 0;
@@ -153,7 +185,12 @@ html.is-header-ocean-playing { overflow: hidden }
   right: -.35rem;
 }
 .purchase-favorite svg { width: 20px; height: 20px }
-.purchase-favorite[aria-pressed="true"] svg { fill: currentColor }
+.purchase-favorite path {
+  fill: currentColor;
+  fill-opacity: 0;
+  transition: fill-opacity .23s ease-in-out;
+}
+.purchase-favorite[aria-pressed="true"] path { fill-opacity: 1 }
 .purchase-quantity {
   justify-self: start;
   scale: .75;
@@ -167,8 +204,13 @@ html.is-header-ocean-playing { overflow: hidden }
   font-size: .95rem;
 }
 .purchase-quantity button:disabled { opacity: .37; cursor: default }
-.purchase-quantity button:not(:disabled):hover,
-.purchase-favorite:hover { background: var(--purchase-ice) }
+.purchase-quantity button {
+  background-color: var(--purchase-control-background);
+  transition: background-color .28s ease;
+}
+.purchase-cart:hover,
+.purchase-quantity button:not(:disabled):hover { background-color: var(--purchase-control-hover-background) }
+.purchase-quantity button:not(:disabled):hover { transition-duration: .16s }
 
 .purchase-action {
   min-height: 46px;
@@ -220,13 +262,17 @@ html.is-header-ocean-playing { overflow: hidden }
   transition: stroke-dashoffset .4s cubic-bezier(.22, 1, .36, 1);
 }
 .purchase-cart {
+  background-color: var(--purchase-control-background);
   border-color: #a2aab2;
   color: #69727c;
-  transition: border-color .28s ease, color .28s ease, scale .2s ease;
+  -webkit-text-stroke: 0 rgb(255 255 255 / 40%);
+  transition: background-color .28s ease, border-color .28s ease, color .28s ease,
+    -webkit-text-stroke-width .28s ease, scale .2s ease;
 }
 .purchase-cart:hover {
-  border-color: var(--nocap-logo-blue);
-  color: var(--nocap-logo-blue);
+  border-color: color-mix(in srgb, var(--nocap-logo-blue) 78%, transparent);
+  color: color-mix(in srgb, var(--nocap-logo-blue) 90%, #69727c);
+  -webkit-text-stroke-width: .2px;
 }
 .purchase-action:not(.purchase-buy):active { scale: .97 }
 .purchase-buy { transition: scale .45s cubic-bezier(.22, 1, .36, 1) }
@@ -246,14 +292,16 @@ html.is-header-ocean-playing { overflow: hidden }
 @media (max-width: 43rem) {
   .purchase-card { width: min(91%, 31rem); padding: 1.15rem; grid-template-columns: minmax(0, 1fr); gap: .95rem }
   .purchase-display { min-height: clamp(8rem, 28svh, 13rem); border-radius: 16px }
-  .purchase-display::before { width: auto; height: 81%; max-width: 69% }
   .purchase-details { --purchase-info-gap: .5rem }
   .purchase-name h3 { margin-block: .25rem; font-size: clamp(1.25rem, 5.1vw, 2.25rem) }
   .purchase-volume, .purchase-pricing { font-size: .8rem }
 }
 @media (prefers-reduced-motion: reduce) {
+  .purchase-card-surface > span { transition: none }
+  .purchase-favorite path { transition: none }
   .purchase-scroll-spacer { height: 0 }
-  .purchase-action { transition: none }
+  .purchase-action, .purchase-cart:hover, .purchase-quantity button,
+  .purchase-quantity button:not(:disabled):hover { transition: none }
   .purchase-buy:active:not(.is-confirming) { transition: none; scale: none }
   .purchase-buy-label,
   .purchase-buy-check,
