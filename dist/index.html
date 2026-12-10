@@ -36,7 +36,7 @@
 * { box-sizing: border-box }
 html { scrollbar-gutter: stable; --nocap-ready-color: #ff852e; --nocap-logo-blue: #154daf; --nocap-gauge-edge: clamp(22px, 4vw, 32px); --nocap-gauge-glow: 0 0 4px rgb(182 230 255 / 95%), 0 0 11px rgb(116 201 255 / 80%) }
 html.is-hero-transitioning { overflow: hidden }
-body { margin: 0; background: #f8f8f8; color: #181818; font: 1rem/1.6 Pretendard, system-ui, sans-serif; word-break: keep-all }
+body { --site-header-inset: var(--site-gauge-inset, max(1rem, calc((100% - 72rem) / 2))); margin: 0; background: #f8f8f8; color: #181818; font: 1rem/1.6 Pretendard, system-ui, sans-serif; word-break: keep-all }
 .wrap { width: min(100% - 2rem, 72rem); margin-inline: auto }
 section { border-bottom: 1px solid #ccc }
 .site-logo {
@@ -44,6 +44,9 @@ section { border-bottom: 1px solid #ccc }
   top: 1rem;
   left: max(1rem, calc((100% - 72rem) / 2));
   z-index: 2;
+}
+body:has(#hero[hidden]) .site-logo {
+  left: min(var(--site-header-inset), max(0px, calc(100% - var(--site-header-inset) - var(--site-menu-width, 11rem) - 7rem - .5rem)));
 }
 a { color: inherit; text-underline-offset: .25em }
 body:has(#hero:not([hidden])) .site-logo {
@@ -53,6 +56,58 @@ body:has(#hero:not([hidden])) .site-logo {
 body:has(#hero.is-logo-revealed:not([hidden])) .site-logo { visibility: visible }
 .site-logo img { display: block; width: 7rem; height: auto }
 body:has(#hero:not([hidden])) .site-logo img { filter: brightness(0) invert(1) }
+.site-navigation {
+  position: fixed;
+  z-index: 5;
+  top: 1rem;
+  --site-menu-inset: clamp(0px, calc(var(--site-half-width, 50vw) - var(--site-menu-width, 11rem)), calc(var(--site-header-inset) + 5px));
+  --site-menu-gap: clamp(0px, calc((var(--site-half-width, 50vw) - var(--site-buttons-width, 8rem) - var(--site-menu-inset)) / 2), 46px);
+  --site-menu-color: #526e99;
+  right: var(--site-menu-inset);
+  display: flex;
+  gap: var(--site-menu-gap);
+  white-space: nowrap;
+  align-items: center;
+  min-height: calc(7rem * 145 / 601);
+}
+@media (min-width: 64rem) {
+  .site-navigation {
+    --site-menu-inset: calc(var(--site-header-inset) + 5px);
+    --site-menu-gap: 46px;
+  }
+}
+body:has(#hero:not([hidden])) .site-navigation { visibility: hidden }
+.site-navigation button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--site-menu-color);
+  font: inherit;
+  font-size: 1.035rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-shadow: 0 0 0 transparent, 0 0 0 transparent;
+  transition: color .3s ease, text-shadow .3s ease;
+}
+.site-navigation button + button::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--site-menu-gap) / -2);
+  translate: -50% -50%;
+  width: 1px;
+  height: 11px;
+  background: var(--site-menu-color);
+  pointer-events: none;
+}
+.site-navigation button:is(:hover, :focus-visible) {
+  color: var(--nocap-logo-blue);
+  text-shadow: var(--nocap-gauge-glow);
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-navigation button { transition: none }
+}
 .brand { font-weight: 900; font-size: 1.6rem; text-decoration: none }
 section { padding-block: clamp(2.5rem, 7vw, 6rem) }
 h1,h2,h3,p,figure,dl,dd { margin: 0 }
@@ -693,12 +748,27 @@ footer { padding-block: 1.5rem }
 </style>
 <link rel="stylesheet" href="text-motion.css">
 <link rel="stylesheet" href="purchase.css">
+<script id="water-ripple-shader" type="x-shader/x-fragment">
+float waterRipple(vec2 point, float progress) {
+  float radius = length(point);
+  float lag = progress * 2.65 - radius;
+  float envelope = smoothstep(0.0, 0.23, lag) * (1.0 - smoothstep(0.66, 1.16, lag));
+  float crest = 0.5 + 0.5 * cos(lag * 14.0);
+  float arc = 0.60 + 0.40 * smoothstep(-0.8, 0.7, dot(point / max(radius, 0.001), normalize(vec2(-0.7, 0.55))));
+  return crest * crest * envelope * arc * smoothstep(0.0, 0.09, radius);
+}
+</script>
 <script src="purchase.js" defer></script>
 <script src="text-motion.js" defer></script>
 <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js"></script>
 </head>
 <body id="top">
 <a class="brand site-logo" href="#top"><img src="nocap-logo.png" width="601" height="145" alt="NOCAP"></a>
+<nav class="site-navigation" aria-label="주요 메뉴">
+  <button type="button" data-destination="play">Play</button>
+  <button type="button" data-destination="product">Product</button>
+  <button type="button" data-destination="shop">Shop</button>
+</nav>
 <main>
 <section id="hero" aria-labelledby="hero-title">
 <div class="hero-viewport">
@@ -833,7 +903,13 @@ footer { padding-block: 1.5rem }
         <output class="purchase-total" data-purchase-total aria-live="polite"></output>
         <button type="button" aria-label="수량 늘리기" data-purchase-change="1">+</button>
       </div>
-      <button class="purchase-action purchase-buy" type="button" data-purchase-reveal>구매하기</button>
+      <button class="purchase-action purchase-buy" type="button" data-purchase-reveal>
+        <canvas class="purchase-buy-ripple" aria-hidden="true"></canvas>
+        <span class="purchase-buy-label">구매하기</span>
+        <svg class="purchase-buy-check" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M5 12.5 10 17 19 7" pathLength="1" />
+        </svg>
+      </button>
       <button class="purchase-action purchase-cart" type="button" data-purchase-reveal>장바구니에 담기</button>
       <p class="purchase-status" aria-live="polite"></p>
     </div>
@@ -1248,6 +1324,8 @@ footer { padding-block: 1.5rem }
   let productIntroRequested = false;
   let productIntroStarted = false;
   let productIntroFinished = false;
+  let productIntroFrame = 0;
+  let productIntroFade;
   const productOrbit = { yaw: 0, pitch: 0, targetYaw: 0, targetPitch: 0 };
   let productFrontYaw = 0;
   let productYawDirection = 0;
@@ -1532,14 +1610,10 @@ footer { padding-block: 1.5rem }
             'uniform float strength;',
             'uniform vec3 viewCenter;',
             'varying vec2 surfacePosition;',
+            document.getElementById('water-ripple-shader').textContent,
             'void main() {',
             '  vec2 point = surfacePosition - viewCenter.xy;',
-            '  float radius = length(point);',
-            '  float lag = progress * 2.65 - radius;',
-            '  float envelope = smoothstep(0.0, 0.23, lag) * (1.0 - smoothstep(0.66, 1.16, lag));',
-            '  float crest = 0.5 + 0.5 * cos(lag * 14.0);',
-            '  float arc = 0.60 + 0.40 * smoothstep(-0.8, 0.7, dot(point / max(radius, 0.001), normalize(vec2(-0.7, 0.55))));',
-            '  float light = crest * crest * envelope * arc * smoothstep(0.0, 0.09, radius);',
+            '  float light = waterRipple(point, progress);',
             '  gl_FragColor = vec4(vec3(1.0), light * strength);',
             '}'
           ].join('\n')
@@ -1921,6 +1995,28 @@ footer { padding-block: 1.5rem }
     const axis = Math.max(...slots.map(slot => slot.right)) + markerRadius + 30;
     productNavigation.style.setProperty('--product-nav-axis', (axis - stage.left) + 'px');
     document.documentElement.style.setProperty('--nocap-gauge-axis', (product.getBoundingClientRect().right - axis) + 'px');
+    const headerInset = document.documentElement.clientWidth - axis - markerRadius;
+    document.body.style.setProperty('--site-gauge-inset', headerInset + 'px');
+    const menu = document.querySelector('.site-navigation');
+    const buttonsWidth = [...menu.querySelectorAll('button')].reduce((width, button) => width + button.getBoundingClientRect().width, 0);
+    const halfWidth = document.documentElement.clientWidth / 2;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    document.body.style.setProperty('--site-half-width', halfWidth + 'px');
+    document.body.style.setProperty('--site-buttons-width', buttonsWidth + 'px');
+
+    // Retain the previous navigation span for the Shop and logo anchor rules.
+    let anchorWidth;
+    if (matchMedia('(min-width: 64rem)').matches) {
+      const introLine = productCopySlots[0].querySelector('.product-intro-description p:last-child').firstChild;
+      const firstWord = document.createRange();
+      firstWord.setStart(introLine, 0);
+      firstWord.setEnd(introLine, introLine.data.indexOf(' '));
+      anchorWidth = axis + markerRadius - 5 - firstWord.getBoundingClientRect().left;
+    } else {
+      const anchorGap = Math.max(0, Math.min((halfWidth - buttonsWidth - rem / 2) / 2, rem * 1.25));
+      anchorWidth = buttonsWidth + Math.floor(anchorGap * 64) / 32;
+    }
+    document.body.style.setProperty('--site-menu-width', anchorWidth + 'px');
     const centers = slots.map(slot => slot.top - stage.top + slot.height / 2);
     if (centers.every((center, index) => Math.abs(center - productNavCenters[index]) < .01)) return;
     productNavCenters = centers;
@@ -2028,7 +2124,7 @@ footer { padding-block: 1.5rem }
 
   productNavDots.forEach((dot, index) => {
     dot.addEventListener('click', () => {
-      if (productNavigation.hidden) return;
+      if (productNavigation.hidden || document.documentElement.classList.contains('is-header-ocean-playing')) return;
       if (reducedMotion.matches) {
         const center = productCopySlots[index].getBoundingClientRect();
         window.scrollBy({ top: center.top + center.height / 2 - window.innerHeight / 2, behavior: 'instant' });
@@ -2116,7 +2212,13 @@ footer { padding-block: 1.5rem }
     const bounds = productView.getBoundingClientRect();
     if (bounds.top > 1 || bounds.bottom < productStage.offsetHeight - 1) return false;
     const introTravel = productView.offsetHeight - productStage.offsetHeight - purchaseScrollSpacer.offsetHeight;
-    if (-bounds.top > introTravel + 1) return false;
+    if (-bounds.top > introTravel + 1) {
+      if (direction > 0) return false;
+      return !productStage.dispatchEvent(new CustomEvent('purchase-play-request', {
+        cancelable: true,
+        detail: { direction }
+      }));
+    }
 
     if (productCopyMove) {
       const { fromIndex, to } = productCopyMove;
@@ -2168,7 +2270,7 @@ footer { padding-block: 1.5rem }
   }, { passive: false });
 
   product.addEventListener('keydown', event => {
-    if (event.target !== product || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.defaultPrevented || event.target !== product || event.ctrlKey || event.altKey || event.metaKey) return;
     const direction = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[event.key];
     if (direction && handleProductCopyInput(direction, event.repeat)) event.preventDefault();
   });
@@ -2192,6 +2294,7 @@ footer { padding-block: 1.5rem }
   });
   advanceSections();
   window.addEventListener('scroll', updateProductView, { passive: true });
+  window.addEventListener('resize', measureProductNavigation);
   window.addEventListener('resize', updateProductView);
   reducedMotion.addEventListener('change', updateProductView);
   updateProductView();
@@ -2208,7 +2311,7 @@ footer { padding-block: 1.5rem }
 
     const startAngle = 330;
     setProductOrbit(startAngle);
-    const fadeIn = productModel.animate([{ opacity: 0 }, { opacity: 1 }], {
+    productIntroFade = productModel.animate([{ opacity: 0 }, { opacity: 1 }], {
       duration: 1350, easing: 'ease-in-out', fill: 'forwards'
     });
     const startTime = performance.now();
@@ -2217,16 +2320,17 @@ footer { padding-block: 1.5rem }
       const progress = Math.min(1, (now - startTime) / 2900);
       const eased = progress * progress * (3 - 2 * progress);
       setProductOrbit(startAngle * (1 - eased));
-      if (progress < 1) requestAnimationFrame(rotate);
+      if (progress < 1) productIntroFrame = requestAnimationFrame(rotate);
       else {
+        productIntroFrame = 0;
         productModel.classList.remove('is-intro-pending');
-        fadeIn.cancel();
+        productIntroFade.cancel();
         productIntroFinished = true;
         updateProductView();
       }
     }
 
-    requestAnimationFrame(rotate);
+    productIntroFrame = requestAnimationFrame(rotate);
   }
 
   function requestProductIntro() {
@@ -2605,6 +2709,77 @@ footer { padding-block: 1.5rem }
     }
     propZoomFrame = requestAnimationFrame(animateScale);
   }
+
+  function resetProductForNavigation(replayIntro) {
+    cancelAnimationFrame(productIntroFrame);
+    productIntroFrame = 0;
+    productIntroFade?.cancel();
+    productIntroRequested = productIntroStarted = productIntroFinished = !replayIntro;
+    productModel.classList.toggle('is-intro-pending', replayIntro && !reducedMotion.matches);
+    cancelAnimationFrame(productRevealFrame);
+    productRevealFrame = productRevealProgress = productRevealTarget = productShapeSpin = 0;
+    productShapeVisited = false;
+    for (const detail of productDetailCopies) detail.progress = detail.target = 0;
+    cancelAnimationFrame(orbitFrame);
+    orbitFrame = previousOrbitTime = 0;
+    productFrontYaw = productYawDirection = productYawVelocity = 0;
+    productReturning = false;
+    Object.assign(productOrbit, { yaw: 0, pitch: 0, targetYaw: 0, targetPitch: 0 });
+    productNotePointer = null;
+    productStage.dataset.capHover = '';
+    productStage.dataset.valveZoom = 'false';
+    resetProductNavTrail();
+  }
+
+  function navigateFromHeader(destination) {
+    if (destination === 'shop') return;
+    const play = destination === 'play';
+    resetProductForNavigation(play);
+    history.replaceState(history.state, '', play ? '#hero' : '#product');
+    hero.hidden = !play;
+    currentSection = sections.indexOf(play ? hero : product);
+    if (play) {
+      introPlaying = false;
+      wheelProgress = 1;
+      targetPointerInside = false;
+      resetTargetFeedback();
+      lensHovering = false;
+      stopLensDraw();
+      lastPropPointer = undefined;
+      cancelAnimationFrame(propZoomFrame);
+      clearTimeout(spinTimer);
+      propZoom.target = 1;
+      propAngle = mascotZoomDirection = mascotZoomTravel = 0;
+      lensTarget = lensHoverMagnification;
+      prop.classList.remove('is-returning', 'is-spinning');
+      for (const name of ['tilt-x', 'tilt-y', 'drift-x', 'drift-y', 'prop-spin']) {
+        prop.style.removeProperty('--' + name);
+      }
+      renderPropScale(1);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      updateIntro();
+      prop.focus({ preventScroll: true });
+    } else {
+      window.scrollBy({ top: productView.getBoundingClientRect().top, behavior: 'instant' });
+      updateProductView();
+      product.focus({ preventScroll: true });
+    }
+  }
+
+  document.querySelector('.site-navigation').addEventListener('click', event => {
+    const destination = event.target.closest('[data-destination]')?.dataset.destination;
+    if (!destination || transitionRunning) return;
+    document.dispatchEvent(new CustomEvent('nocap-header-navigation', {
+      detail: {
+        destination,
+        prepare() {
+          if (productCopyMove) cancelAnimationFrame(productCopyMove.frame);
+          productCopyMove = null;
+        },
+        navigate: () => navigateFromHeader(destination)
+      }
+    }));
+  });
 
   renderPropScale(propZoom.value);
 

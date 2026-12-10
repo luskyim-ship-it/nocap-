@@ -44,6 +44,8 @@
   z-index: 8;
   pointer-events: none;
 }
+html.is-header-ocean-playing { overflow: hidden }
+.is-header-ocean-playing .purchase-ocean { pointer-events: auto }
 .purchase-ocean[hidden] { display: none }
 .purchase-ocean canvas {
   display: block;
@@ -107,7 +109,7 @@
   color: var(--purchase-muted);
 }
 .purchase-name { padding-inline-end: 2.4rem; color: var(--nocap-logo-blue) }
-.purchase-label { font-size: .69rem; font-weight: 700; letter-spacing: .16em }
+.purchase-label { font-size: .69rem; font-weight: 700; letter-spacing: .16em; translate: 2px 0 }
 .purchase-name h3 {
   margin: .35rem 0;
   font-size: clamp(1.55rem, 3vw, 3rem);
@@ -117,7 +119,7 @@
 }
 .purchase-korean-name { font-size: clamp(.87rem, 1.6vw, 1.08rem); font-weight: 500 }
 .purchase-volume,
-.purchase-pricing { font-size: .9rem }
+.purchase-pricing { font-size: .9rem; translate: 0 var(--purchase-info-offset, 0px) }
 .purchase-volume strong,
 .purchase-pricing strong { margin-inline-start: .42em; color: #173b62 }
 .purchase-pricing { margin-block-start: calc(-.5 * var(--purchase-info-gap)) }
@@ -154,6 +156,8 @@
 .purchase-favorite[aria-pressed="true"] svg { fill: currentColor }
 .purchase-quantity {
   justify-self: start;
+  scale: .75;
+  transform-origin: left top;
   display: grid;
   grid-template-columns: 44px minmax(2rem, auto) 44px;
   place-items: center;
@@ -176,10 +180,60 @@
   cursor: pointer;
   transition: background-color .2s ease, scale .2s ease;
 }
-.purchase-buy { background: var(--nocap-logo-blue); color: #fff }
-.purchase-buy:hover { background: color-mix(in srgb, var(--nocap-logo-blue) 90%, #000) }
-.purchase-cart:hover { background: var(--purchase-ice) }
-.purchase-action:active { scale: .97 }
+.purchase-buy { position: relative; overflow: hidden; isolation: isolate; background: var(--nocap-logo-blue); color: #fff }
+.purchase-buy-ripple {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: plus-lighter;
+}
+.purchase-buy-label {
+  position: relative;
+  display: inline-block;
+  transition: opacity .25s ease, translate .25s ease;
+}
+.purchase-buy-check {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 24px;
+  height: 24px;
+  translate: -50% -50%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .25s ease;
+}
+.purchase-buy-check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.purchase-buy.is-confirmed .purchase-buy-label { opacity: 0; translate: 0 -3px }
+.purchase-buy.is-confirmed .purchase-buy-check { opacity: 1; transition: none }
+.purchase-buy:is(.is-confirmed, .is-resetting) .purchase-buy-check path { stroke-dashoffset: 0 }
+.purchase-buy.is-confirmed .purchase-buy-check path {
+  transition: stroke-dashoffset .4s cubic-bezier(.22, 1, .36, 1);
+}
+.purchase-cart {
+  border-color: #a2aab2;
+  color: #69727c;
+  transition: border-color .28s ease, color .28s ease, scale .2s ease;
+}
+.purchase-cart:hover {
+  border-color: var(--nocap-logo-blue);
+  color: var(--nocap-logo-blue);
+}
+.purchase-action:not(.purchase-buy):active { scale: .97 }
+.purchase-buy { transition: scale .45s cubic-bezier(.22, 1, .36, 1) }
+.purchase-buy:active:not(.is-confirming) {
+  scale: .96;
+  transition-duration: .2s;
+}
 .purchase-card button:focus-visible { outline: 2px solid var(--nocap-logo-blue); outline-offset: 3px }
 .purchase-status { min-height: 1.25em; color: var(--purchase-muted); font-size: .75rem; line-height: 1.25 }
 
@@ -200,4 +254,9 @@
 @media (prefers-reduced-motion: reduce) {
   .purchase-scroll-spacer { height: 0 }
   .purchase-action { transition: none }
+  .purchase-buy:active:not(.is-confirming) { transition: none; scale: none }
+  .purchase-buy-label,
+  .purchase-buy-check,
+  .purchase-buy.is-confirmed .purchase-buy-check path { transition: none }
+  .purchase-buy.is-confirmed .purchase-buy-label { translate: none }
 }
