@@ -4,22 +4,46 @@
   )];
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const segmenter = new Intl.Segmenter(document.documentElement.lang, { granularity: 'grapheme' });
-  const control = document.createElement('button');
-  control.className = 'text-motion-toggle';
-  control.type = 'button';
-  control.textContent = '텍스트 움직임 일시 정지';
-  control.hidden = preference.matches;
-  document.body.append(control);
-
-  let paused = false;
   const states = new Map(targets.map(element => [element, { visible: false }]));
+  const heroCue = document.querySelector('.hero-scroll-cue-copy');
+  const heroSpotlight = document.querySelector('.hero-spotlight-light');
+  const heroHeadings = targets.filter(element => element.closest('#hero'));
+
+  function syncHeroEntranceLayers() {
+    const lastLetters = heroHeadings.map(heading => states.get(heading).assembly?.at(-1));
+    if (!heroCue || lastLetters.some(animation => !animation)) return;
+
+    Promise.all(lastLetters.map(animation => animation.ready)).then(() => {
+      if (preference.matches || lastLetters.every(animation => animation.playState === 'finished' || animation.playState === 'idle')) return;
+      const duration = 1650;
+      const end = Math.max(...lastLetters.map(animation =>
+        animation.startTime + animation.effect.getComputedTiming().endTime));
+      const start = Math.min(...lastLetters.map(animation => animation.startTime));
+      const spotlightEntrance = heroSpotlight.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: end - start, easing: 'ease-in-out', fill: 'both'
+      });
+      spotlightEntrance.startTime = start;
+      const entrance = heroCue.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration, easing: 'ease-in-out', fill: 'both'
+      });
+      entrance.startTime = end - duration;
+      Promise.all(heroHeadings.map(heading => {
+        if (heading.dataset.assemblyComplete) return;
+        return new Promise(resolve => heading.addEventListener('textassemblycomplete', resolve, { once: true }));
+      })).then(() => {
+        spotlightEntrance.cancel();
+        entrance.cancel();
+      });
+    });
+  }
+
   const floatFrames = Array.from({ length: 61 }, (_, index) => ({
     transform: `translateY(${4 * Math.sin(index * Math.PI * 2 / 60)}px)`
   }));
 
   function syncFloat(state) {
     if (!state.float) return;
-    if (state.visible && !paused && !preference.matches && !document.hidden) state.float.play();
+    if (state.visible && !preference.matches && !document.hidden) state.float.play();
     else state.float.pause();
   }
 
@@ -114,6 +138,7 @@
       element.dispatchEvent(new Event('textassemblycomplete', { bubbles: true }));
     };
     Promise.all(state.assembly.map(animation => animation.finished)).then(complete);
+    if (heroHeadings.includes(element)) syncHeroEntranceLayers();
   }
 
   const observer = new IntersectionObserver(entries => {
@@ -137,11 +162,6 @@
     }
   });
 
-  control.addEventListener('click', () => {
-    paused = !paused;
-    control.textContent = paused ? '텍스트 움직임 재생' : '텍스트 움직임 일시 정지';
-    states.forEach(syncFloat);
-  });
   document.addEventListener('visibilitychange', () => states.forEach(syncFloat));
   window.addEventListener('resize', () => {
     for (const [element, state] of states) {
@@ -149,7 +169,6 @@
     }
   });
   preference.addEventListener('change', () => {
-    control.hidden = preference.matches;
     for (const [element, state] of states) {
       if (element.closest('.product-copy-slot')) {
         if (preference.matches) state.assembly?.forEach(animation => { animation.currentTime = state.assemblyDuration; });

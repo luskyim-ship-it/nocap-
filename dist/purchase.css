@@ -16,7 +16,7 @@
   border: 0;
 }
 
-.product-stage.is-purchase-visible > :is(.product-visual, .product-copy-stack, .product-valve-rear, .product-navigation) {
+.product-stage.is-purchase-visible > :is(.product-visual, .product-copy-stack, .product-valve-rear, .product-navigation, .product-description-toggle) {
   visibility: hidden;
 }
 
@@ -112,13 +112,12 @@ html.is-header-ocean-playing { overflow: hidden }
   place-items: center;
   overflow: hidden;
   border-radius: 21px;
-  background: #fffcf8;
 }
 .purchase-model {
   position: absolute;
-  inset: 11%;
-  width: 78%;
-  height: 78%;
+  inset: 7.1%;
+  width: 85.8%;
+  height: 85.8%;
   pointer-events: none;
   filter: url(#purchase-warm-shadows);
   opacity: var(--purchase-model-opacity, 0);
@@ -130,6 +129,40 @@ html.is-header-ocean-playing { overflow: hidden }
 }
 .purchase-scene:not([inert]) .purchase-model:active { cursor: grabbing }
 .purchase-model::part(default-progress-bar) { display: none }
+.purchase-drag-hand {
+  position: absolute;
+  z-index: 1;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+  opacity: 0;
+  fill: none;
+  stroke: var(--nocap-logo-blue);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+html:not(.is-header-ocean-playing):not(:has(.purchase-ocean:not([hidden])))
+  .purchase-scene:not([inert]) .purchase-drag-hand.is-in-view:not(.is-dismissed) {
+  animation: purchase-drag-orbit 5s linear infinite, purchase-drag-opacity 5s ease-in-out infinite;
+}
+@keyframes purchase-drag-orbit {
+  from { transform: rotate(0deg) translateY(-10px) rotate(0deg) }
+  60%, to { transform: rotate(360deg) translateY(-10px) rotate(-360deg) }
+}
+@keyframes purchase-drag-opacity {
+  from, 60%, to { opacity: 0 }
+  14.4%, 43.2% { opacity: .8 }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not(.is-header-ocean-playing):not(:has(.purchase-ocean:not([hidden])))
+    .purchase-scene:not([inert]) .purchase-drag-hand.is-in-view:not(.is-dismissed) {
+    animation: none;
+    opacity: .8;
+  }
+}
 .purchase-details {
   position: relative;
   min-width: 0;
@@ -291,7 +324,16 @@ html.is-header-ocean-playing { overflow: hidden }
 
 @media (max-width: 43rem) {
   .purchase-card { width: min(91%, 31rem); padding: 1.15rem; grid-template-columns: minmax(0, 1fr); gap: .95rem }
-  .purchase-display { min-height: clamp(8rem, 28svh, 13rem); border-radius: 16px }
+  .purchase-display { min-height: clamp(8rem, 28svh, 13rem); border-radius: 16px; container-type: size }
+  .purchase-model {
+    inset: 50% auto auto 50%;
+    width: 85.8cqh;
+    height: 85.8cqw;
+    translate: -50% -50%;
+    rotate: 90deg;
+    scale: -1 -1;
+  }
+  .purchase-scene:not([inert]) .purchase-model { touch-action: none }
   .purchase-details { --purchase-info-gap: .5rem }
   .purchase-name h3 { margin-block: .25rem; font-size: clamp(1.25rem, 5.1vw, 2.25rem) }
   .purchase-volume, .purchase-pricing { font-size: .8rem }

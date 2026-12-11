@@ -6,6 +6,7 @@
   const card = scene.querySelector('.purchase-card');
   const display = card.querySelector('.purchase-display');
   const purchaseModel = display.querySelector('.purchase-model');
+  const dragHand = display.querySelector('.purchase-drag-hand');
   const surface = card.querySelector('.purchase-card-surface');
   const cutoutResize = new ResizeObserver(() => {
     if (!display.offsetWidth) return;
@@ -23,7 +24,52 @@
   const video = overlay.querySelector('video');
   const canvas = overlay.querySelector('canvas');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const intro = [...stage.querySelectorAll(':scope > .product-visual, :scope > .product-copy-stack, :scope > .product-navigation')];
+  const mobilePurchase = matchMedia('(max-width: 43rem)');
+  let dragHandFade;
+  let dragHandTouch;
+  const dragHandVisibility = new IntersectionObserver(([entry]) => {
+    dragHand.classList.toggle('is-in-view', entry.isIntersecting);
+    if (!entry.isIntersecting) resetDragHand();
+  });
+  dragHandVisibility.observe(display);
+
+  function resetDragHand() {
+    dragHandFade?.cancel();
+    dragHandFade = null;
+    dragHandTouch = null;
+    dragHand.classList.remove('is-dismissed');
+  }
+
+  function dismissDragHand() {
+    if (dragHand.classList.contains('is-dismissed')) return;
+    const style = getComputedStyle(dragHand);
+    const { opacity, transform } = style;
+    dragHand.classList.add('is-dismissed');
+    if (Number(opacity) > 0) {
+      dragHandFade = dragHand.animate([{ opacity, transform }, { opacity: 0, transform }],
+        { duration: 300, easing: 'ease-in-out' });
+    }
+  }
+
+  purchaseModel.addEventListener('touchstart', event => {
+    const touch = event.changedTouches[0];
+    dragHandTouch = !scene.inert && event.touches.length === 1
+      ? { id: touch.identifier, x: touch.clientX, y: touch.clientY } : null;
+  }, { passive: true });
+  purchaseModel.addEventListener('touchmove', event => {
+    if (mobilePurchase.matches && !scene.inert) {
+      event.stopPropagation();
+      return;
+    }
+    if (!dragHandTouch || scene.inert || event.touches.length !== 1) return;
+    const touch = event.changedTouches[0];
+    if (touch.identifier === dragHandTouch.id &&
+        Math.hypot(touch.clientX - dragHandTouch.x, touch.clientY - dragHandTouch.y) >= 4) {
+      dismissDragHand();
+      dragHandTouch = null;
+    }
+  }, { passive: true });
+  const intro = [...stage.querySelectorAll(':scope > .product-visual, :scope > .product-copy-stack, :scope > .product-navigation, :scope > .product-description-toggle')];
   const swapTime = 1.74;
   const emptyTime = 4;
   const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
@@ -455,20 +501,28 @@ void main() {
   }
 
   purchaseModel.addEventListener('pointerdown', event => {
-    if (scene.inert || modelDrag || event.pointerType !== 'mouse' || event.button !== 0) return;
+    const touchDrag = mobilePurchase.matches && event.pointerType === 'touch' && event.isPrimary;
+    if (scene.inert || modelDrag || (event.pointerType !== 'mouse' && !touchDrag) || event.button !== 0) return;
     stopPurchaseModelDrag();
     modelDrag = {
       pointer: event.pointerId, x: event.clientX, y: event.clientY,
+      startX: event.clientX, startY: event.clientY,
       time: event.timeStamp, yawSpeed: 0, polarSpeed: 0
     };
-    purchaseModel.setPointerCapture(event.pointerId);
+    if (event.isTrusted) purchaseModel.setPointerCapture(event.pointerId);
     event.preventDefault();
   });
 
   purchaseModel.addEventListener('pointermove', event => {
     if (event.pointerId !== modelDrag?.pointer) return;
-    const yawDelta = (modelDrag.x - event.clientX) * 0.26;
-    const polarDelta = (modelDrag.y - event.clientY) * 0.26;
+    if (Math.hypot(event.clientX - modelDrag.startX, event.clientY - modelDrag.startY) >= 4) {
+      dismissDragHand();
+    }
+    const deltaX = modelDrag.x - event.clientX;
+    const deltaY = modelDrag.y - event.clientY;
+    // Undo the mobile viewer's effective -90° rotation before orbiting.
+    const yawDelta = (mobilePurchase.matches ? -deltaY : deltaX) * 0.26;
+    const polarDelta = (mobilePurchase.matches ? deltaX : deltaY) * 0.26;
     const elapsed = Math.max(8, event.timeStamp - modelDrag.time);
     const previousPolarAngle = modelPolarAngle;
     setPurchaseModelOrbit(modelYaw + yawDelta, modelPolarAngle + polarDelta);
@@ -529,6 +583,7 @@ void main() {
     stage.classList.toggle('is-purchase-ready', ready && !motion.matches);
     const wasReady = !scene.inert;
     scene.inert = !ready;
+    if (wasReady && !ready) resetDragHand();
     for (const element of intro) element.inert = visible && !motion.matches;
     if (wasVisible !== stage.classList.contains('is-purchase-visible')) {
       stage.dispatchEvent(new Event('purchase-scene-change'));
@@ -584,7 +639,13 @@ void main() {
 
   function updateTransition() {
     transitionFrame = 0;
-    if (motion.matches || automaticOcean || headerOcean) return;
+    if (motion.matches) {
+      const bounds = scene.getBoundingClientRect();
+      const center = window.innerHeight / 2;
+      scene.classList.toggle('is-current-section', bounds.top <= center && bounds.bottom > center);
+      return;
+    }
+    if (automaticOcean || headerOcean) return;
     const travel = spacer.offsetHeight;
     const traveled = -view.getBoundingClientRect().top - introDistance();
     const nextProgress = travel ? traveled >= travel - 1 ? 1 : clamp(traveled / travel) : 0;
@@ -839,6 +900,7 @@ void main() {
       stage.after(scene);
       scene.classList.add('is-purchase-static');
       renderPurchase(emptyTime, true, true);
+      queueTransition();
     } else {
       stage.append(scene);
       scene.classList.remove('is-purchase-static');

@@ -4,6 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NOCAP | 메인 페이지 와이어프레임</title>
+<script>
+  if (!location.hash || location.hash === '#top' || location.hash === '#hero') {
+    const root = document.documentElement;
+    const loadingEvents = new AbortController();
+    root.classList.add('is-hero-loading');
+
+    function unlockHeroScroll() {
+      clearTimeout(loadDeadline);
+      loadingEvents.abort();
+      root.classList.remove('is-hero-loading');
+    }
+
+    const loadDeadline = setTimeout(unlockHeroScroll, 10000);
+    for (const type of ['loadeddata', 'canplay', 'error']) {
+      document.addEventListener(type, event => {
+        if (event.target instanceof HTMLVideoElement && event.target.matches('.hero-mascot:first-child')) {
+          unlockHeroScroll();
+        }
+      }, { capture: true, signal: loadingEvents.signal });
+    }
+  }
+</script>
 <style>
 @font-face {
   font-family: Pretendard;
@@ -36,6 +58,8 @@
 * { box-sizing: border-box }
 html { scrollbar-gutter: stable; --nocap-ready-color: #ff852e; --nocap-logo-blue: #154daf; --nocap-gauge-edge: clamp(22px, 4vw, 32px); --nocap-gauge-glow: 0 0 4px rgb(182 230 255 / 95%), 0 0 11px rgb(116 201 255 / 80%) }
 html.is-hero-transitioning { overflow: hidden }
+html.is-hero-loading { overflow: hidden; overscroll-behavior: none }
+html.is-hero-loading .hero-viewport { touch-action: none }
 body { --site-header-inset: var(--site-gauge-inset, max(1rem, calc((100% - 72rem) / 2))); margin: 0; background: #f8f8f8; color: #181818; font: 1rem/1.6 Pretendard, system-ui, sans-serif; word-break: keep-all }
 .wrap { width: min(100% - 2rem, 72rem); margin-inline: auto }
 section { border-bottom: 1px solid #ccc }
@@ -49,20 +73,20 @@ body:has(#hero[hidden]) .site-logo {
   left: min(var(--site-header-inset), max(0px, calc(100% - var(--site-header-inset) - var(--site-menu-width, 11rem) - 7rem - .5rem)));
 }
 a { color: inherit; text-underline-offset: .25em }
-body:has(#hero:not([hidden])) .site-logo {
+body:has(#hero:not([hidden])) :is(.site-logo, .site-navigation) {
   opacity: var(--hero-logo-opacity, 0);
   visibility: hidden;
 }
-body:has(#hero.is-logo-revealed:not([hidden])) .site-logo { visibility: visible }
+body:has(#hero.is-logo-revealed:not([hidden])) :is(.site-logo, .site-navigation) { visibility: visible }
 .site-logo img { display: block; width: 7rem; height: auto }
 body:has(#hero:not([hidden])) .site-logo img { filter: brightness(0) invert(1) }
+:root { --site-menu-color: #526e99 }
 .site-navigation {
   position: fixed;
   z-index: 5;
   top: 1rem;
   --site-menu-inset: clamp(0px, calc(var(--site-half-width, 50vw) - var(--site-menu-width, 11rem)), calc(var(--site-header-inset) + 5px));
   --site-menu-gap: clamp(0px, calc((var(--site-half-width, 50vw) - var(--site-buttons-width, 8rem) - var(--site-menu-inset)) / 2), 46px);
-  --site-menu-color: #526e99;
   right: var(--site-menu-inset);
   display: flex;
   gap: var(--site-menu-gap);
@@ -76,7 +100,6 @@ body:has(#hero:not([hidden])) .site-logo img { filter: brightness(0) invert(1) }
     --site-menu-gap: 46px;
   }
 }
-body:has(#hero:not([hidden])) .site-navigation { visibility: hidden }
 .site-navigation button {
   position: relative;
   padding: 0;
@@ -105,6 +128,13 @@ body:has(#hero:not([hidden])) .site-navigation { visibility: hidden }
   color: var(--nocap-logo-blue);
   text-shadow: var(--nocap-gauge-glow);
 }
+body:has(#hero.is-logo-revealed:not([hidden])) .site-navigation button { color: #fff }
+body:has(#hero.is-scene-ready:not([hidden])) .site-navigation [data-destination="play"],
+body:has(#hero[hidden]):not(:has(.product-stage.is-purchase-ready, .purchase-scene.is-purchase-static.is-current-section)) .site-navigation [data-destination="product"],
+body:has(#hero[hidden]):has(.product-stage.is-purchase-ready, .purchase-scene.is-purchase-static.is-current-section) .site-navigation [data-destination="shop"] {
+  color: var(--nocap-logo-blue);
+  text-shadow: var(--nocap-gauge-glow);
+}
 @media (prefers-reduced-motion: reduce) {
   .site-navigation button { transition: none }
 }
@@ -130,13 +160,62 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
 }
 #hero.has-scroll-intro { padding: 0; padding-bottom: 65svh }
 #hero.has-scroll-intro.is-wheel-intro-complete { padding-bottom: 0 }
-.hero-viewport { position: relative; isolation: isolate; overflow: clip }
+.hero-viewport { position: relative; isolation: isolate; overflow: clip; background: center / cover no-repeat url('hero-background.jpg') }
+@property --hero-spotlight-x {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 50%;
+}
+@property --hero-spotlight-y {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 50%;
+}
+.hero-spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--hero-spotlight-scroll-opacity, 1);
+}
+.hero-spotlight-light {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse 75% 76% at var(--hero-spotlight-x, 50%) var(--hero-spotlight-y, 50%),
+    rgb(255 253 249 / 14%) 0%,
+    rgb(255 253 249 / 12%) 22%,
+    rgb(255 253 249 / 5%) 46%,
+    transparent 58%,
+    rgb(114 104 96 / 4%) 76%,
+    rgb(114 104 96 / 7%) 95%,
+    rgb(114 104 96 / 8%) 110%);
+}
+.hero-viewport:has(.hero-intro > .label[data-assembly-complete]):has(.hero-intro > h1[data-assembly-complete]) .hero-spotlight-light {
+  opacity: 1;
+}
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero-spotlight.is-parallax-active .hero-spotlight-light {
+    transition: --hero-spotlight-x 1.1s ease-out, --hero-spotlight-y 1.1s ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-spotlight-light { opacity: 1 }
+}
 .has-scroll-intro .hero-viewport {
   position: sticky;
   top: 0;
   display: grid;
   place-items: center;
   min-height: 100svh;
+}
+@media (width < 40rem) {
+  #hero:not(.is-scene-ready) .hero-viewport { touch-action: pan-x }
+  #hero.is-scene-ready .hero-viewport { touch-action: none; user-select: none }
+  #hero.is-scene-ready .hero-prop-art img { -webkit-user-drag: none }
+  .hero-prop.is-mobile-aiming {
+    translate: var(--drift-x, 0px) var(--drift-y, 0px);
+    transition: none;
+  }
 }
 .has-scroll-intro .hero-intro, .has-scroll-intro .hero-stage { grid-area: 1 / 1 }
 .has-scroll-intro .hero-intro {
@@ -145,6 +224,37 @@ h2 { font-size: clamp(1.9rem, 4vw, 3.3rem); margin-bottom: .8rem }
   opacity: var(--intro-opacity, 1);
   transform: scale(var(--intro-scale, 1));
 }
+.hero-scroll-cue {
+  position: absolute;
+  inset: calc(100% + clamp(1rem, 3svh, 2rem)) 0 auto;
+  opacity: var(--hero-scroll-cue-opacity, 1);
+  translate: 0 var(--hero-scroll-cue-offset, 0px);
+}
+.hero-scroll-cue-copy {
+  display: grid;
+  gap: .25rem;
+  font-weight: 400;
+  line-height: 1.3;
+  opacity: 0;
+}
+.hero-intro:has(> .label[data-assembly-complete]):has(> h1[data-assembly-complete]) .hero-scroll-cue-copy {
+  opacity: 1;
+}
+.hero-intro:has(> .label[data-assembly-complete]):has(> h1[data-assembly-complete]) .hero-scroll-cue-detail {
+  animation: hero-scroll-cue-pulse 3.5s ease-in-out .45s infinite;
+}
+@keyframes hero-scroll-cue-pulse {
+  from, to { opacity: 1 }
+  57.142857% { opacity: 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-scroll-cue-copy { opacity: 1 }
+  .hero-intro:has(> .label[data-assembly-complete]):has(> h1[data-assembly-complete]) .hero-scroll-cue-detail {
+    animation: none;
+  }
+}
+.hero-scroll-cue-title { color: var(--nocap-logo-blue); font-size: 1rem }
+.hero-scroll-cue-detail { color: #69727c; font-size: .8125rem }
 .has-scroll-intro .hero-stage { margin-top: 0 }
 .has-scroll-intro :is(.hero-stage, .hero-mascot-loop, .hero-size-gauge) {
   opacity: var(--stage-opacity, 0);
@@ -532,7 +642,17 @@ html.is-returning-to-product { overflow: hidden }
 /* Preserve the slot heights that set the fixed dot positions. */
 .product-copy-slot > div > h3 { visibility: hidden }
 .product-copy-slot > div > :is(.product-intro-description, p) {
-  translate: 0 var(--product-description-offset, 0px);
+  text-align: start;
+  scale: .8;
+  transform-origin: left bottom;
+}
+.product-stage.is-scroll-led .product-copy-slot > div > :is(.product-intro-description, p) {
+  translate: var(--product-description-x, 0px) var(--product-description-y, 0px);
+}
+.product-stage.is-scroll-led .product-copy-stack.is-measuring-copy .product-intro-description {
+  text-align: inherit;
+  translate: none;
+  scale: none;
 }
 .product-stage.is-scroll-led .product-copy-stack {
   position: absolute;
@@ -541,9 +661,86 @@ html.is-returning-to-product { overflow: hidden }
   align-content: safe center;
   gap: clamp(1rem, 3.5svh, 2rem);
 }
+.product-stage:not(.is-scroll-led) .product-copy-stack { justify-items: start }
+.product-description-toggle { display: none }
+@property --product-disclosure-opacity {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+@media (width < 40rem) {
+  .product-description-toggle {
+    --description-feedback-duration: 300ms;
+    display: grid;
+    align-items: center;
+    position: absolute;
+    z-index: 3;
+    inset-inline-start: 1rem;
+    inset-block-start: calc(100% - clamp(40px, 13%, 110px) + .25rem);
+    min-block-size: 2.25rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--site-menu-color);
+    font: 500 1.035rem/1.4 Pretendard, system-ui, sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 0 transparent, 0 0 0 transparent;
+    transition: color var(--description-feedback-duration) ease, text-shadow var(--description-feedback-duration) ease;
+  }
+  .product-description-toggle.is-pressed {
+    color: var(--nocap-logo-blue);
+    text-shadow: var(--nocap-gauge-glow);
+  }
+  .product-description-toggle > span {
+    grid-area: 1 / 1;
+    justify-self: start;
+    transition: opacity var(--description-feedback-duration) ease, translate var(--description-feedback-duration) ease;
+  }
+  .product-description-close { opacity: 0; translate: 0 -.25rem }
+  .product-description-toggle[aria-expanded="true"] .product-description-open { opacity: 0; translate: 0 .25rem }
+  .product-description-toggle[aria-expanded="true"] .product-description-close { opacity: 1; translate: none }
+  .product-stage:where(:has(> .product-description-toggle)) {
+    transition: --product-valve-hover-scale 900ms cubic-bezier(.37, 0, .25, 1), --product-disclosure-opacity .32s ease;
+  }
+  .product-stage:has(> .product-description-toggle[aria-expanded="false"]) { --product-disclosure-opacity: 0 }
+  .product-stage > .product-copy-stack {
+    opacity: var(--product-disclosure-opacity);
+    transition: visibility 0s;
+  }
+  .product-stage.is-scroll-led > .product-valve-rear {
+    opacity: calc(clamp(0, (var(--product-valve-hover-scale) - 1) * 1000, 1) * var(--product-disclosure-opacity));
+    transition: visibility 0s;
+  }
+  .product-stage:has(> .product-description-toggle[aria-expanded="false"]) > :is(.product-copy-stack, .product-valve-rear) {
+    visibility: hidden;
+    transition-delay: .32s;
+  }
+  .product-copy-slot > div {
+    transform: translateY(calc(var(--product-mobile-scroll-drop, 0px) + (1 - var(--product-disclosure-opacity)) * 16px));
+  }
+  .product-stage:not(.is-scroll-led) .product-description-toggle {
+    position: relative;
+    inset: auto;
+    justify-self: start;
+    margin-inline-start: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-description-toggle, .product-description-toggle > span { transition: none }
+  @media (width < 40rem) {
+    .product-stage:has(> .product-description-toggle),
+    .product-stage:has(> .product-description-toggle[aria-expanded="false"]) > :is(.product-copy-stack, .product-valve-rear) {
+      transition: none;
+    }
+    .product-copy-slot > div { transform: none }
+  }
+}
 .product-stage.is-scroll-led .product-copy-slot > div {
   opacity: var(--copy-opacity, 0);
-  transform: translateY(var(--copy-offset, 0px));
 }
 .product-stage.is-scroll-led .product-copy { --copy-opacity: 1 }
 .product-valve-rear {
@@ -716,6 +913,14 @@ html.is-returning-to-product { overflow: hidden }
   inset: -18px 0 0;
   background: center / cover no-repeat url("product-intro-custom.jpg");
 }
+@media (width < 40rem) {
+  .product-intro-sand-base,
+  .product-area-sand { background-size: 100% 100% }
+  .product-intro-sand-base { background-image: url('product-intro-custom-mobile.jpg') }
+  .product-area-sand:nth-child(1) { background-image: url('product-area-2-mobile.jpg') }
+  .product-area-sand:nth-child(2) { background-image: url('product-area-3-mobile.jpg') }
+  .product-area-sand:nth-child(3) { background-image: url('product-area-4-mobile.jpg') }
+}
 .product-background-window::after {
   content: '';
   inset: 0;
@@ -785,9 +990,16 @@ float waterRipple(vec2 point, float progress) {
 <main>
 <section id="hero" aria-labelledby="hero-title">
 <div class="hero-viewport">
+<div class="hero-spotlight" aria-hidden="true"><div class="hero-spotlight-light"></div></div>
 <div class="wrap hero-intro">
 <p class="label">NOCAP · ALL-IN-ONE MOISTURE LOTION</p>
 <h1 id="hero-title">졸린 아침,<br>당신을 깨우는 히어로</h1>
+<div class="hero-scroll-cue">
+  <div class="hero-scroll-cue-copy">
+    <p class="hero-scroll-cue-title" lang="en">Ready to wake up?</p>
+    <p class="hero-scroll-cue-detail" lang="en">scroll down</p>
+  </div>
+</div>
 </div>
 <div class="hero-mascot-loop">
   <video class="hero-mascot" src="mascot-water-v2.mp4?v=eyes-closed" width="864" height="496"
@@ -810,7 +1022,7 @@ float waterRipple(vec2 point, float progress) {
         <path class="hero-target-cross" d="M 480 518 H 591 M 535 463 V 573"/>
       </svg>
   </div>
-  <span class="hero-target-ready" aria-hidden="true">READY!</span>
+  <span class="hero-target-ready" aria-hidden="true">Click!</span>
 </div>
 </div>
 <div class="hero-size-gauge" role="progressbar" aria-label="로션총 확대 및 축소 비율"
@@ -893,12 +1105,16 @@ float waterRipple(vec2 point, float progress) {
   <span class="product-cap-note product-valve-note">십자형 밸브</span>
   <figcaption class="product-cap-note">아래를 향해 있는 입구.<br>뒤집을 필요 없이 바로 사용할 수 있어요.<span class="product-note-baseline" aria-hidden="true"></span></figcaption>
 </figure>
-<div class="product-copy-stack">
+<div class="product-copy-stack" id="product-description-copy">
   <div class="product-copy-slot"><div class="product-copy"><h2 id="product-title" aria-hidden="true"></h2><div class="product-intro-description"><p>조금이라도 더 여유롭고 싶은 아침.</p><p>복잡한 스킨케어 대신, NOCAP과 함께 간편하고 상쾌한 하루를 시작해요.</p></div></div></div>
   <div class="product-copy-slot"><div class="product-cap-copy"><h3 aria-hidden="true">가볍게 한 번, 톡</h3><p>열고 닫는 번거로움 없이.<br> 매일 반복하던 불필요한 과정은 덜어냈어요.</p></div></div>
   <div class="product-copy-slot"><div class="product-shape-copy"><h3 aria-hidden="true">이름처럼 심플한 실루엣</h3><p>부드러운 곡선과 군더더기 없는 형태.<br> 매일 사용하는 순간을 생각하며 디자인 했어요.</p></div></div>
   <div class="product-copy-slot"><div class="product-valve-copy"><h3 aria-hidden="true">뚜껑이 필요 없는 이유</h3><p>누르는 힘만큼 로션을 덜어내는 십자형 밸브.<br> 더 간편한 사용을 위해 작은 부분까지 섬세하게 설계했어요.</p></div></div>
 </div>
+<button type="button" class="product-description-toggle" aria-controls="product-description-copy" aria-expanded="false" aria-label="설명보기">
+  <span class="product-description-open" aria-hidden="true">설명보기</span>
+  <span class="product-description-close" aria-hidden="true">X</span>
+</button>
 <nav class="product-navigation" aria-label="제품 소개 영역" hidden>
   <span class="product-nav-trail" aria-hidden="true"></span>
   <span class="product-nav-marker" aria-hidden="true"></span>
@@ -917,6 +1133,9 @@ float waterRipple(vec2 point, float progress) {
                     tone-mapping="agx" exposure="1.78" alt="NOCAP 올인원 모이스처 로션 제품의 3D 모델"
                     camera-orbit="0deg 83deg auto" interaction-prompt="none" loading="eager" tabindex="-1">
       </model-viewer>
+      <svg class="purchase-drag-hand" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M9 13V4.5a1.5 1.5 0 0 1 3 0V10m0 0a1.5 1.5 0 0 1 3 0v1m0 0a1.5 1.5 0 0 1 3 0v1m0 0a1.5 1.5 0 0 1 3 0v3a6 6 0 0 1-6 6h-1.4a6 6 0 0 1-4.9-2.5L5.3 14a1.5 1.5 0 0 1 2.2-2l1.5 1.5"/>
+      </svg>
     </div>
     <div class="purchase-details">
       <button class="purchase-favorite" type="button" aria-label="찜하기" aria-pressed="false">
@@ -990,6 +1209,27 @@ float waterRipple(vec2 point, float progress) {
   let mascotZoomTravel = 0;
 
   const intro = hero.querySelector('.hero-intro');
+  const spotlight = viewport.querySelector('.hero-spotlight');
+  const spotlightLight = spotlight.querySelector('.hero-spotlight-light');
+  const spotlightPointer = matchMedia('(any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference)');
+
+  function centerSpotlight() {
+    spotlightLight.style.removeProperty('--hero-spotlight-x');
+    spotlightLight.style.removeProperty('--hero-spotlight-y');
+  }
+
+  viewport.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || !spotlightPointer.matches ||
+        !spotlight.classList.contains('is-parallax-active') || hero.hidden) return;
+    const bounds = viewport.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+    const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+    spotlightLight.style.setProperty('--hero-spotlight-x', `${46 + 8 * x}%`);
+    spotlightLight.style.setProperty('--hero-spotlight-y', `${46 + 8 * y}%`);
+  }, { passive: true });
+  viewport.addEventListener('pointerleave', centerSpotlight);
+  window.addEventListener('blur', centerSpotlight);
+  spotlightPointer.addEventListener('change', centerSpotlight);
   let sceneReady = false;
   let wheelProgress = 0;
   let introPlaying = false;
@@ -1291,6 +1531,55 @@ float waterRipple(vec2 point, float progress) {
   const productVisual = product.querySelector('.product-visual');
   const productAreaBackgrounds = product.querySelectorAll('.product-area-sand');
   const productCopyStack = product.querySelector('.product-copy-stack');
+  const descriptionToggle = product.querySelector('.product-description-toggle');
+  let descriptionPress;
+  let descriptionFeedbackUntil = 0;
+  let descriptionReleaseTimer;
+
+  function keepDescriptionFeedback() {
+    const duration = reducedMotion.matches ? 0 :
+      parseFloat(getComputedStyle(descriptionToggle).getPropertyValue('--description-feedback-duration')) || 0;
+    descriptionFeedbackUntil = performance.now() + duration;
+    clearTimeout(descriptionReleaseTimer);
+    descriptionToggle.classList.add('is-pressed');
+  }
+
+  function scheduleDescriptionRelease() {
+    clearTimeout(descriptionReleaseTimer);
+    if (descriptionPress !== undefined) return;
+    descriptionReleaseTimer = setTimeout(() => {
+      descriptionToggle.classList.remove('is-pressed');
+    }, Math.max(0, descriptionFeedbackUntil - performance.now()));
+  }
+
+  descriptionToggle.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    descriptionPress = event.pointerId;
+    keepDescriptionFeedback();
+  });
+
+  function endDescriptionPress(event) {
+    if (event.pointerId !== descriptionPress) return;
+    descriptionPress = undefined;
+    scheduleDescriptionRelease();
+  }
+
+  descriptionToggle.addEventListener('pointermove', event => {
+    if (event.pointerId !== descriptionPress) return;
+    const bounds = descriptionToggle.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right ||
+        event.clientY < bounds.top || event.clientY > bounds.bottom) endDescriptionPress(event);
+  });
+  for (const type of ['pointerup', 'pointerleave', 'pointercancel', 'lostpointercapture']) {
+    descriptionToggle.addEventListener(type, endDescriptionPress);
+  }
+  descriptionToggle.addEventListener('click', () => {
+    keepDescriptionFeedback();
+    const expanded = descriptionToggle.getAttribute('aria-expanded') === 'true';
+    descriptionToggle.setAttribute('aria-expanded', String(!expanded));
+    descriptionToggle.setAttribute('aria-label', expanded ? '설명보기' : '설명 닫기');
+    scheduleDescriptionRelease();
+  });
   const productCopySlots = [...productCopyStack.children];
   const productNavigation = product.querySelector('.product-navigation');
   const productNavDots = [...productNavigation.querySelectorAll('button')];
@@ -1321,19 +1610,25 @@ float waterRipple(vec2 point, float progress) {
   }
 
   function alignProductDescriptions() {
-    if (product.hidden) return;
+    if (product.hidden || !productStage.classList.contains('is-scroll-led')) return;
+    const stageRect = productStage.getBoundingClientRect();
+    const left = stageRect.left + Math.max(16, stageRect.width / 2 - 420);
+    const bottom = stageRect.bottom - Math.max(40, Math.min(110, stageRect.height * .13));
+    const positions = [];
     for (const slot of productCopySlots) {
       const copy = slot.firstElementChild;
       const description = copy.querySelector(':scope > .product-intro-description, :scope > p');
-      const copyRect = copy.getBoundingClientRect();
-      const descriptionRect = description.getBoundingClientRect();
-      const appliedOffset = parseFloat(description.style.getPropertyValue('--product-description-offset')) || 0;
-      const offset = appliedOffset + copyRect.top + copyRect.height / 2 -
-        descriptionRect.top - descriptionRect.height / 2;
-      description.style.setProperty('--product-description-offset', offset + 'px');
-      if (slot === valveCopySlot) {
-        valveRearCopy.querySelector('p').style.setProperty('--product-description-offset', offset + 'px');
-      }
+      const bounds = description.getBoundingClientRect();
+      const transform = getComputedStyle(copy).transform;
+      const drop = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42;
+      const x = (parseFloat(description.style.getPropertyValue('--product-description-x')) || 0) + left - bounds.left;
+      const y = (parseFloat(description.style.getPropertyValue('--product-description-y')) || 0) + bottom - (bounds.bottom - drop);
+      positions.push({ description, x, y });
+      if (slot === valveCopySlot) positions.push({ description: valveRearCopy.querySelector('p'), x, y });
+    }
+    for (const { description, x, y } of positions) {
+      description.style.setProperty('--product-description-x', `${x}px`);
+      description.style.setProperty('--product-description-y', `${y}px`);
     }
   }
 
@@ -1387,11 +1682,12 @@ float waterRipple(vec2 point, float progress) {
   }
 
   function setProductOrbit(yaw, pitch = 0) {
-    const [capView, shapeView, valveView] = productComposition;
+    const [capView, shapeView] = productComposition;
+    const valveView = productCameraValveBlend;
     const overviewPitch = 83 - capView * (71 - 64 * shapeView);
     const cameraPitch = overviewPitch + (168 - overviewPitch) * valveView + pitch * (1 - 0.75 * valveView);
     const axialYaw = capOrbit.phase === 'upper' ? capOrbit.current : capOrbit.phase === 'valve' ? -capOrbit.current : 0;
-    const cameraYaw = yaw + axialYaw + (productShapeSpin - 48) * shapeView * capView * (1 - valveView);
+    const cameraYaw = yaw + axialYaw - 48 * shapeView * capView * (1 - valveView);
     productModel.setAttribute('camera-orbit', `${cameraYaw}deg ${cameraPitch}deg auto`);
     productModel.jumpCameraToGoal();
     if (!capView && !shapeView && !valveView) productFrontRadius = productModel.getCameraOrbit().radius;
@@ -1599,7 +1895,7 @@ float waterRipple(vec2 point, float progress) {
       const hit = scene.hitFromPoint(scene.getNDC(x, y), insert);
       return hit ? scene.target.worldToLocal(hit.point) : null;
     };
-    const { AdditiveBlending, DirectionalLight, Mesh, ShaderMaterial, Vector3 } = await import('https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.core.js');
+    const { AdditiveBlending, DirectionalLight, HemisphereLight, Mesh, ShaderMaterial, Vector3 } = await import('https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.core.js');
     const purchaseViewer = document.querySelector('.purchase-model');
     const purchaseScene = Object.getOwnPropertySymbols(purchaseViewer)
       .map(key => purchaseViewer[key])
@@ -1608,7 +1904,8 @@ float waterRipple(vec2 point, float progress) {
     if (purchaseScene) {
       const frontLight = new DirectionalLight(0xffffff, 0.55);
       const offset = new Vector3();
-      purchaseScene.add(frontLight, frontLight.target);
+      const studioFill = new HemisphereLight(0xffffff, 0xe8e8e8, 0.32);
+      purchaseScene.add(frontLight, frontLight.target, studioFill);
       const updateFrontLight = () => {
         purchaseScene.target.getWorldPosition(frontLight.target.position);
         offset.set(0, 0, 8).applyQuaternion(purchaseScene.getCamera().quaternion);
@@ -1864,7 +2161,8 @@ float waterRipple(vec2 point, float progress) {
 
   let productRevealBlend = 0;
   let productShapeBlend = 0;
-  let productShapeSpin = 0;
+  const productSpinSpeed = .078;
+  let productCameraValveBlend = 0;
   let productValveBlend = 0;
   let productComposition = [0, 0, 0];
   const productDetailCopies = [
@@ -1882,21 +2180,14 @@ float waterRipple(vec2 point, float progress) {
     ...productDetailCopies.map(({ start, travel }) => ({ start, travel, entranceThreshold: 0.45 }))
   ];
 
-  function productCopyTravel(index) {
-    const slot = productCopySlots[index];
-    const next = productCopySlots[index + 1];
-    const gap = next ? next.offsetTop - slot.offsetTop - slot.offsetHeight : 0;
-    return Math.max(0, Math.min(48, gap / 2));
-  }
-
-  function paintProductCopy(index, opacity, drop) {
+  function paintProductCopy(index, opacity, drop = 0) {
     const slot = productCopySlots[index];
     const copy = slot.firstElementChild;
     copy.style.setProperty('--copy-opacity', opacity);
-    copy.style.setProperty('--copy-offset', drop + 'px');
+    copy.style.setProperty('--product-mobile-scroll-drop', `${drop}px`);
     if (slot === valveCopySlot) {
       valveRearCopy.style.setProperty('--copy-opacity', opacity);
-      valveRearCopy.style.setProperty('--copy-offset', drop + 'px');
+      valveRearCopy.style.setProperty('--product-mobile-scroll-drop', `${drop}px`);
     }
     slot.setAttribute('aria-hidden', String(opacity === 0));
   }
@@ -1912,25 +2203,24 @@ float waterRipple(vec2 point, float progress) {
     productValveLightStrength = eased.at(-1);
     let activeIndex = 0;
     let strongestOpacity = -1;
-    productCopySlots.forEach((slot, index) => {
-      const copy = slot.firstElementChild;
+    const copies = productCopySlots.map((slot, index) => {
       const previous = copyTransitions[index - 1];
-      const next = productCopySlots[index + 1];
       const entrance = previous
         ? Math.max(0, Math.min(1, (eased[index - 1] - previous.entranceThreshold) /
           (1 - previous.entranceThreshold) * 1.65))
         : 1;
       const exit = eased[index] ?? 0;
-      const travel = productCopyTravel(index);
-      const midpoint = travel * (phases[index] ?? 0) / 2;
-      const drop = midpoint + (travel - midpoint) * exit - (next && index ? (1 - entrance) * Math.min(20, travel / 2) : 0);
       const opacity = entrance * (1 - exit);
       if (opacity > strongestOpacity) {
         activeIndex = index;
         strongestOpacity = opacity;
       }
-      paintProductCopy(index, opacity, drop);
-      const heading = copy.querySelector('h3');
+      return { opacity, drop: 24 * exit - 12 * (1 - entrance) };
+    });
+    productCopySlots.forEach((slot, index) => {
+      const { opacity, drop } = copies[index];
+      paintProductCopy(index, index === activeIndex ? opacity : 0, drop);
+      const heading = slot.firstElementChild.querySelector('h3');
       if (heading) {
         // Give the letters the full transition to settle while the group fades in.
         heading.dataset.assemblyProgress = phases[index - 1];
@@ -1947,13 +2237,14 @@ float waterRipple(vec2 point, float progress) {
 
   function productRevealIsMoving() {
     return productRevealProgress !== productRevealTarget ||
+      productCameraValveBlend !== productComposition[2] ||
       productDetailCopies.some(detail => detail.progress !== detail.target);
   }
 
-  function productShapeIsSpinning() {
-    const [cap, shape] = productDetailCopies;
-    return productIntroFinished && !transitionRunning &&
-      productRevealBlend === 1 && cap.progress === 1 && cap.target === 1 && shape.progress < 1;
+  function syncProductTurntable() {
+    const enabled = !reducedMotion.matches && !product.hidden &&
+      !document.hidden && !productStage.classList.contains('is-purchase-visible');
+    productModel.toggleAttribute('auto-rotate', enabled);
   }
 
   function renderProductReveal() {
@@ -1967,7 +2258,8 @@ float waterRipple(vec2 point, float progress) {
     productShapeBlend = cap.progress ** 2 * (3 - 2 * cap.progress);
     productValveBlend = shape.progress ** 2 * (3 - 2 * shape.progress) * productShapeBlend * productRevealBlend;
     const capWeight = productRevealBlend * (1 - productShapeBlend);
-    const [capView, shapeView, valveView] = productComposition;
+    const [capView, shapeView] = productComposition;
+    const valveView = productCameraValveBlend;
     const lowerOffset = 36 * (capView * (1 - shapeView) + valveView);
     productStage.style.setProperty('--product-center-offset', (productStage.clientHeight / 2 - modelCenter + lowerOffset) + 'px');
     const shapeWeight = productRevealBlend * productShapeBlend - productValveBlend;
@@ -1978,29 +2270,27 @@ float waterRipple(vec2 point, float progress) {
     productStage.classList.toggle('is-cap-note-visible', capNoteOpacity > 0);
     productStage.style.setProperty('--product-cap-note-opacity', capNoteOpacity);
     if (productNotePointer) scheduleProductCapNote();
-    // Resize the actual WebGL viewport before zooming, not just its rendered pixels.
-    productStage.style.setProperty('--product-valve-render-density', 1 + 0.8 * productValveBlend);
+    // Keep the WebGL viewport stable while reframing between the shape and valve.
     productStage.style.setProperty('--product-valve-position-blend', valveView);
     const valveOpacity = Math.max(0, (productValveBlend - 0.45) / 0.55);
     productStage.classList.toggle('is-valve-revealed', valveOpacity > 0);
     setCapOrbitPhase();
-    updateValveLighting();
     scheduleProductShimmer();
     productStage.style.setProperty('--product-valve-opacity', valveOpacity);
     productStage.style.setProperty('--product-model-roll', (5 * shapeView * capView * (1 - valveView)) + 'deg');
     if (productIntroFinished && !transitionRunning && !orbitFrame) {
       setProductOrbit(productOrbit.yaw, productOrbit.pitch);
     }
+    updateValveLighting();
   }
 
   function animateProductReveal(now) {
     const elapsed = Math.min(now - previousRevealTime, 64);
     const step = elapsed / 850;
     const revealMoving = productRevealIsMoving();
-    if (productShapeIsSpinning()) {
-      productShapeSpin -= elapsed * 0.078;
-      if (productShapeSpin < -180) productShapeSpin += 360;
-    }
+    const valveDelta = productComposition[2] - productCameraValveBlend;
+    productCameraValveBlend = Math.abs(valveDelta) < .001 ? productComposition[2] :
+      productCameraValveBlend + valveDelta * (1 - Math.exp(-elapsed / 125));
     previousRevealTime = now;
     productRevealProgress = productRevealTarget
       ? Math.min(1, productRevealProgress + step)
@@ -2009,26 +2299,25 @@ float waterRipple(vec2 point, float progress) {
       detail.progress = detail.target ? Math.min(1, detail.progress + step) : Math.max(0, detail.progress - step);
     }
     if (revealMoving) {
-      if (productDetailCopies[0].progress === 0) {
-        productShapeSpin = 0;
-      }
       renderProductReveal();
     } else if (!orbitFrame) {
       setProductOrbit(productOrbit.yaw, productOrbit.pitch);
     }
-    productRevealFrame = productRevealIsMoving() || productShapeIsSpinning()
+    productRevealFrame = productRevealIsMoving()
       ? requestAnimationFrame(animateProductReveal) : 0;
   }
 
   function updateProductView() {
+    syncProductTurntable();
     if (productReturn) return;
     const motionEnabled = !reducedMotion.matches;
     productStage.classList.toggle('is-scroll-led', motionEnabled);
     if (!motionEnabled || product.hidden) {
       cancelAnimationFrame(productRevealFrame);
       productRevealFrame = productRevealProgress = productRevealTarget = 0;
-      productShapeBlend = productShapeSpin = 0;
+      productShapeBlend = 0;
       productComposition = [0, 0, 0];
+      productCameraValveBlend = 0;
       productValveLightStrength = 0;
       for (const slot of productCopySlots) slot.removeAttribute('aria-hidden');
       productShapeVisited = false;
@@ -2058,10 +2347,15 @@ float waterRipple(vec2 point, float progress) {
     previousProductScroll = scroll;
 
     renderProductReveal();
-    if (productRevealFrame || (!productRevealIsMoving() && !productShapeIsSpinning())) return;
+    if (productRevealFrame || !productRevealIsMoving()) return;
     previousRevealTime = performance.now();
     productRevealFrame = requestAnimationFrame(animateProductReveal);
   }
+
+  productModel.setAttribute('rotation-per-second', `${1000 * productSpinSpeed}deg`);
+  productModel.setAttribute('auto-rotate-delay', '0');
+  document.addEventListener('visibilitychange', syncProductTurntable);
+  productStage.addEventListener('purchase-scene-change', updateProductView);
 
   const productCopyStops = [0, ...copyTransitions.map(({ start, travel }) => start + travel + 0.05)];
   let productCopyMove = null;
@@ -2090,7 +2384,9 @@ float waterRipple(vec2 point, float progress) {
       const firstWord = document.createRange();
       firstWord.setStart(introLine, 0);
       firstWord.setEnd(introLine, introLine.data.indexOf(' '));
+      productCopyStack.classList.add('is-measuring-copy');
       anchorWidth = axis + markerRadius - 5 - firstWord.getBoundingClientRect().left;
+      productCopyStack.classList.remove('is-measuring-copy');
     } else {
       const anchorGap = Math.max(0, Math.min((halfWidth - buttonsWidth - rem / 2) / 2, rem * 1.25));
       anchorWidth = buttonsWidth + Math.floor(anchorGap * 64) / 32;
@@ -2388,17 +2684,15 @@ float waterRipple(vec2 point, float progress) {
       return;
     }
 
-    const startAngle = 330;
-    setProductOrbit(startAngle);
+    const rotationDuration = 330 / productSpinSpeed;
+    setProductOrbit(0);
     productIntroFade = productModel.animate([{ opacity: 0 }, { opacity: 1 }], {
       duration: 1350, easing: 'ease-in-out', fill: 'forwards'
     });
     const startTime = performance.now();
 
     function rotate(now) {
-      const progress = Math.min(1, (now - startTime) / 2900);
-      const eased = progress * progress * (3 - 2 * progress);
-      setProductOrbit(startAngle * (1 - eased));
+      const progress = Math.min(1, (now - startTime) / rotationDuration);
       if (progress < 1) productIntroFrame = requestAnimationFrame(rotate);
       else {
         productIntroFrame = 0;
@@ -2452,6 +2746,8 @@ float waterRipple(vec2 point, float progress) {
     [.75, [255, 179, 107]], [1, [255, 133, 46]]
   ];
   let targetPointerInside = false;
+  let targetDragActive = false;
+  let targetAimHeld = false;
   let targetFrame = 0;
   let targetLastTime = 0;
   let targetProgress = 0;
@@ -2471,7 +2767,7 @@ float waterRipple(vec2 point, float progress) {
   }
 
   function queueTargetFeedback() {
-    if (!targetFrame && targetPointerInside && sceneReady && !introPlaying &&
+    if (!targetFrame && (targetPointerInside || targetDragActive || targetAimHeld) && sceneReady && !introPlaying &&
         !transitionRunning && !hero.hidden && !document.hidden) {
       targetFrame = requestAnimationFrame(renderTargetFeedback);
     }
@@ -2481,7 +2777,7 @@ float waterRipple(vec2 point, float progress) {
     targetFrame = 0;
     const bounds = viewport.getBoundingClientRect();
     if (transitionRunning) return;
-    if (!targetPointerInside || !sceneReady || introPlaying ||
+    if ((!targetPointerInside && !targetDragActive && !targetAimHeld) || !sceneReady || introPlaying ||
         hero.hidden || document.hidden || bounds.bottom <= 0 || bounds.top >= innerHeight) {
       resetTargetFeedback();
       return;
@@ -2490,9 +2786,15 @@ float waterRipple(vec2 point, float progress) {
     targetLastTime = now;
     const distance = Math.sqrt(mascotAimDistanceSquared());
     const inAimRange = distance <= 1;
+    if (targetAimHeld && !inAimRange) {
+      targetAimHeld = false;
+      resetTargetFeedback();
+      returnPropToCenter();
+      return;
+    }
     const proximity = Math.max(0, Math.min(1, (3 - distance) / 2));
     const finalQuarter = Math.max(0, (targetProgress - .75) / .25);
-    const duration = proximity > targetProgress ? 80 + 190 * finalQuarter : 42;
+    const duration = proximity > targetProgress ? 80 + 190 * finalQuarter : targetDragActive ? 125 : 42;
     targetProgress = reducedMotion.matches ? proximity :
       targetProgress + (proximity - targetProgress) * (1 - Math.exp(-elapsed / duration));
     if (targetProgress < .002) targetProgress = 0;
@@ -2676,7 +2978,8 @@ float waterRipple(vec2 point, float progress) {
       heldGauge.remove();
       targetFeedback.classList.remove('is-held');
       transitionRunning = false;
-      if (hero.hidden || !targetPointerInside) resetTargetFeedback();
+      if (hero.hidden) targetAimHeld = false;
+      if (hero.hidden || (!targetPointerInside && !targetDragActive && !targetAimHeld)) resetTargetFeedback();
       else queueTargetFeedback();
     }
   });
@@ -2687,12 +2990,18 @@ float waterRipple(vec2 point, float progress) {
     const heroTop = hero.getBoundingClientRect().top;
     const pageTravel = Math.max(0, -heroTop);
     const progress = sceneReady ? 1 : Math.min(1, Math.max(pageTravel / distance, wheelProgress));
-    siteLogo.style.setProperty('--hero-logo-opacity', progress);
+    const lightFade = Math.min(1, progress / 0.64);
+    spotlight.style.setProperty('--hero-spotlight-scroll-opacity', 1 - lightFade ** 2 * (3 - 2 * lightFade));
+    if (!spotlight.classList.toggle('is-parallax-active', lightFade < 1 && !hero.hidden)) centerSpotlight();
+    document.body.style.setProperty('--hero-logo-opacity', progress);
     hero.classList.toggle('is-logo-revealed', progress > 0);
     const passage = Math.min(1, progress / 0.76);
     const stageOpacity = Math.max(0, Math.min(1, (progress - 0.64) / 0.36));
+    const cueFade = Math.min(1, progress / 0.28);
     hero.style.setProperty('--intro-scale', 1 + 9 * passage ** 2);
     hero.style.setProperty('--intro-opacity', Math.max(0, 1 - Math.max(0, (passage - 0.55) / 0.45)));
+    hero.style.setProperty('--hero-scroll-cue-opacity', (1 - cueFade) ** 2);
+    hero.style.setProperty('--hero-scroll-cue-offset', `${12 * cueFade}px`);
     hero.style.setProperty('--stage-opacity', stageOpacity);
     hero.style.setProperty('--stage-visibility', stageOpacity > 0 ? 'visible' : 'hidden');
     intro.style.visibility = passage === 1 ? 'hidden' : '';
@@ -2796,7 +3105,7 @@ float waterRipple(vec2 point, float progress) {
     productIntroRequested = productIntroStarted = productIntroFinished = !replayIntro;
     productModel.classList.toggle('is-intro-pending', replayIntro && !reducedMotion.matches);
     cancelAnimationFrame(productRevealFrame);
-    productRevealFrame = productRevealProgress = productRevealTarget = productShapeSpin = 0;
+    productRevealFrame = productRevealProgress = productRevealTarget = 0;
     productShapeVisited = false;
     for (const detail of productDetailCopies) detail.progress = detail.target = 0;
     cancelAnimationFrame(orbitFrame);
@@ -2811,6 +3120,7 @@ float waterRipple(vec2 point, float progress) {
   }
 
   function startProductReturn() {
+    if (productReturn) return true;
     const bounds = productView.getBoundingClientRect();
     const introTravel = productView.offsetHeight - productStage.offsetHeight - purchaseScrollSpacer.offsetHeight;
     if (reducedMotion.matches || !hero.hidden || bounds.top > 1 || -bounds.top > introTravel + 1 ||
@@ -2821,11 +3131,9 @@ float waterRipple(vec2 point, float progress) {
     const orbit = productModel.getCameraOrbit?.();
     const camera = Number.isFinite(orbit?.radius) && orbit.radius > 0 ? orbit : null;
     const frontPhi = Math.PI * 83 / 180;
-    const direction = (theta, phi) => [Math.sin(phi) * Math.sin(theta), Math.cos(phi), Math.sin(phi) * Math.cos(theta)];
-    const from = camera && direction(camera.theta, camera.phi);
-    const to = direction(0, frontPhi);
-    const angle = from && Math.acos(Math.max(-1, Math.min(1, from.reduce((sum, value, index) => sum + value * to[index], 0))));
-    const sine = Math.sin(angle);
+    const turn = 2 * Math.PI;
+    const theta = camera?.theta ?? 0;
+    const frontYaw = Math.round(theta / turn) * turn;
     const radius = productFrontRadius || camera?.radius;
     const mix = (start, end, amount) => start + (end - start) * amount;
     const smooth = value => {
@@ -2846,14 +3154,7 @@ float waterRipple(vec2 point, float progress) {
       const value = parseFloat(stageStyle.getPropertyValue(name));
       return { name, start: Number.isFinite(value) ? value : fallback, goal, unit };
     });
-    const copies = productCopySlots.map((slot, index) => {
-      const style = slot.firstElementChild.style;
-      return {
-        opacity: parseFloat(style.getPropertyValue('--copy-opacity')) || 0,
-        offset: parseFloat(style.getPropertyValue('--copy-offset')) || 0,
-        travel: productCopyTravel(index)
-      };
-    });
+    const copies = productCopySlots.map(slot => parseFloat(slot.firstElementChild.style.getPropertyValue('--copy-opacity')) || 0);
     const marker = productNavPosition ?? productNavCenters[0];
     const valveLight = productValveLightStrength;
 
@@ -2872,24 +3173,17 @@ float waterRipple(vec2 point, float progress) {
 
     const started = performance.now();
     function animateReturn(now) {
-      const t = Math.min(1, (now - started) / 1500);
+      const elapsed = now - started;
+      const t = Math.min(1, elapsed / 1500);
       const progress = smooth(t);
       productReturn.progress = progress;
       for (const { name, start, goal, unit } of stageProperties) {
         productStage.style.setProperty(name, mix(start, goal, progress) + unit);
       }
       if (camera) {
-        // Interpolate the viewing direction along the sphere instead of replaying intermediate sections.
-        const yawToFront = Math.atan2(Math.sin(camera.theta), Math.cos(camera.theta));
-        let yaw = mix(yawToFront, 0, progress);
-        let pitch = mix(camera.phi, frontPhi, progress);
-        if (sine > 0.001) {
-          const a = Math.sin((1 - progress) * angle) / sine;
-          const b = Math.sin(progress * angle) / sine;
-          const [x, y, z] = from.map((value, i) => a * value + b * to[i]);
-          yaw = Math.atan2(x, z);
-          pitch = Math.atan2(Math.hypot(x, z), y);
-        }
+        // Keep azimuth and elevation independent so the view cannot flip near a pole.
+        const yaw = mix(theta, frontYaw, progress);
+        const pitch = mix(camera.phi, frontPhi, progress);
         productModel.setAttribute('camera-orbit', `${yaw}rad ${pitch}rad ${mix(camera.radius, radius, progress)}m`);
         productModel.jumpCameraToGoal();
       }
@@ -2897,12 +3191,12 @@ float waterRipple(vec2 point, float progress) {
       updateValveLighting();
 
       const exit = smooth(t / 0.53);
-      const enter = smooth((t - 0.43) / 0.57);
-      copies.forEach(({ opacity, offset, travel }, index) => {
+      const enter = smooth((t - 0.53) / 0.47);
+      copies.forEach((opacity, index) => {
         if (index === 0) {
-          paintProductCopy(index, mix(opacity, 1, enter), mix(opacity ? offset : travel, 0, enter));
+          paintProductCopy(index, mix(opacity, 1, enter));
         } else {
-          paintProductCopy(index, opacity * (1 - exit), mix(offset, -Math.min(20, travel / 2), exit));
+          paintProductCopy(index, opacity * (1 - exit));
         }
       });
       if (Number.isFinite(marker) && productNavCenters.length) {
@@ -2915,6 +3209,7 @@ float waterRipple(vec2 point, float progress) {
       }
 
       resetProductForNavigation(false);
+      productCameraValveBlend = 0;
       productStage.style.removeProperty('--product-valve-hover-scale');
       productStage.style.removeProperty('--product-area-stack-opacity');
       history.replaceState(history.state, '', '#product');
@@ -2936,6 +3231,7 @@ float waterRipple(vec2 point, float progress) {
     const play = destination === 'play';
     resetProductForNavigation(play);
     history.replaceState(history.state, '', play ? '#hero' : '#product');
+    targetAimHeld = false;
     hero.hidden = !play;
     currentSection = sections.indexOf(play ? hero : product);
     if (play) {
@@ -2983,17 +3279,194 @@ float waterRipple(vec2 point, float progress) {
 
   renderPropScale(propZoom.value);
 
-  viewport.addEventListener('pointermove', (event) => {
-    if (event.pointerType === 'mouse') {
-      targetPointerInside = true;
-      queueTargetFeedback();
-    }
-    if (!sceneReady || introPlaying || event.pointerType !== 'mouse') return;
+  function followPropPointer(event) {
     prop.classList.remove('is-returning');
     lastPropPointer = { x: event.clientX, y: event.clientY };
     positionProp(lastPropPointer);
     lensHovering = true;
     queueLensDraw();
+  }
+
+  function returnPropToCenter() {
+    lensHovering = false;
+    stopLensDraw();
+    lastPropPointer = undefined;
+    prop.classList.add('is-returning');
+    prop.style.removeProperty('--tilt-x');
+    prop.style.removeProperty('--tilt-y');
+    prop.style.removeProperty('--drift-x');
+    prop.style.removeProperty('--drift-y');
+  }
+
+  const mobileHero = matchMedia('(width < 40rem)');
+  let introSwipe = null;
+
+  viewport.addEventListener('pointerdown', event => {
+    if (!mobileHero.matches || event.pointerType !== 'touch' || !event.isPrimary || sceneReady || introPlaying ||
+        document.documentElement.classList.contains('is-hero-loading')) return;
+    introSwipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  });
+
+  viewport.addEventListener('pointermove', event => {
+    if (introSwipe?.id !== event.pointerId || !mobileHero.matches || sceneReady || introPlaying) return;
+    const horizontal = Math.abs(event.clientX - introSwipe.x);
+    const vertical = Math.abs(event.clientY - introSwipe.y);
+    if (vertical < 20 || vertical <= horizontal) return;
+    introSwipe = null;
+    playWheelIntro();
+  });
+
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    viewport.addEventListener(type, event => {
+      if (introSwipe?.id === event.pointerId) introSwipe = null;
+    });
+  }
+
+  let heroDrag = null;
+  let heroDragged = false;
+  let heroDragFrame = 0;
+  let heroPinch = null;
+
+  function heroFingerDistance(first, second) {
+    return Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
+  }
+
+  function trackHeroDrag(now) {
+    const drag = heroDrag;
+    heroDragFrame = 0;
+    if (!drag || transitionRunning) return;
+    const elapsed = Math.max(1, now - drag.lastTime);
+    drag.lastTime = now;
+    const ease = reducedMotion.matches ? 1 : 1 - Math.exp(-elapsed / 55);
+    drag.currentX += (drag.targetX - drag.currentX) * ease;
+    drag.currentY += (drag.targetY - drag.currentY) * ease;
+    const moving = Math.hypot(drag.targetX - drag.currentX, drag.targetY - drag.currentY) > .25;
+    prop.style.setProperty('--drift-x', `${moving ? drag.currentX : drag.targetX}px`);
+    prop.style.setProperty('--drift-y', `${moving ? drag.currentY : drag.targetY}px`);
+    if (moving) heroDragFrame = requestAnimationFrame(trackHeroDrag);
+  }
+
+  function aimHeroDrag(event) {
+    const bounds = viewport.getBoundingClientRect();
+    const center = stage.getBoundingClientRect();
+    const x = Math.max(bounds.left, Math.min(bounds.right, event.clientX));
+    const y = Math.max(bounds.top, Math.min(bounds.bottom, event.clientY));
+    heroDrag.targetX = x - (center.left + center.width / 2);
+    heroDrag.targetY = y - (center.top + center.height / 2);
+    if (!heroDragFrame) {
+      heroDrag.lastTime = performance.now() - 16;
+      heroDragFrame = requestAnimationFrame(trackHeroDrag);
+    }
+  }
+
+  viewport.addEventListener('pointerdown', event => {
+    if (!mobileHero.matches || event.button !== 0 || !sceneReady || introPlaying || transitionRunning) return;
+    const point = { clientX: event.clientX, clientY: event.clientY };
+    if (heroDrag) {
+      if (heroPinch || event.pointerType !== 'touch' || heroDrag.pointerType !== 'touch' || event.pointerId === heroDrag.id) return;
+      heroPinch = {
+        id: event.pointerId, point,
+        distance: Math.max(1, heroFingerDistance(heroDrag.point, point)),
+        scale: propZoom.target
+      };
+      heroDragged = true;
+      if (event.isTrusted) viewport.setPointerCapture(event.pointerId);
+      return;
+    }
+    if (!event.isPrimary) return;
+    const [currentX = 0, currentY = 0] = getComputedStyle(prop).translate.match(/-?[\d.]+(?=px)/g)?.map(Number) ?? [];
+    const holdUntilMoved = targetAimHeld && event.pointerType === 'touch';
+    targetAimHeld = false;
+    heroDragged = false;
+    heroDrag = { id: event.pointerId, pointerType: event.pointerType, point, x: event.clientX, y: event.clientY, currentX, currentY, holdUntilMoved };
+    targetDragActive = true;
+    queueTargetFeedback();
+    if (event.isTrusted) viewport.setPointerCapture(event.pointerId);
+    prop.classList.remove('is-returning');
+    prop.style.setProperty('--drift-x', `${currentX}px`);
+    prop.style.setProperty('--drift-y', `${currentY}px`);
+    prop.classList.add('is-mobile-aiming');
+    lastPropPointer = undefined;
+    lensTarget = lensHoverMagnification;
+    lensHovering = true;
+    queueLensDraw();
+    if (!holdUntilMoved) aimHeroDrag(event);
+  });
+
+  function endHeroDrag(event) {
+    if (!heroDrag) return;
+    if (event && event.pointerId !== heroDrag.id && event.pointerId !== heroPinch?.id) return;
+    if (event && heroPinch && !transitionRunning) {
+      if (event.pointerId === heroDrag.id) {
+        heroDrag.id = heroPinch.id;
+        heroDrag.point = heroPinch.point;
+      }
+      heroPinch = null;
+      aimHeroDrag(heroDrag.point);
+      return;
+    }
+    const keepAim = event?.type === 'pointerup' && heroDrag.pointerType === 'touch' &&
+      !transitionRunning && isAimedAtMascot();
+    heroPinch = null;
+    heroDrag = null;
+    targetDragActive = false;
+    cancelAnimationFrame(heroDragFrame);
+    heroDragFrame = 0;
+    prop.classList.remove('is-mobile-aiming');
+    if (keepAim) {
+      targetAimHeld = true;
+      queueTargetFeedback();
+      return;
+    }
+    if (!transitionRunning) {
+      if (!targetPointerInside) resetTargetFeedback();
+      returnPropToCenter();
+    }
+  }
+
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    viewport.addEventListener(type, endHeroDrag);
+  }
+  mobileHero.addEventListener('change', () => {
+    if (targetAimHeld) {
+      targetAimHeld = false;
+      resetTargetFeedback();
+      returnPropToCenter();
+    }
+    endHeroDrag();
+  });
+  viewport.addEventListener('click', event => {
+    if (mobileHero.matches && event.detail > 0 && heroDragged) {
+      heroDragged = false;
+      event.stopImmediatePropagation();
+    }
+  }, { capture: true });
+
+  viewport.addEventListener('pointermove', (event) => {
+    if (heroDrag && !transitionRunning && (heroDrag.id === event.pointerId || heroPinch?.id === event.pointerId)) {
+      const point = { clientX: event.clientX, clientY: event.clientY };
+      if (heroDrag.id === event.pointerId) heroDrag.point = point;
+      else heroPinch.point = point;
+      if (heroPinch) {
+        heroDrag.holdUntilMoved = false;
+        const first = heroDrag.point;
+        const second = heroPinch.point;
+        setPropScale(heroPinch.scale * heroFingerDistance(first, second) / heroPinch.distance);
+        aimHeroDrag({ clientX: (first.clientX + second.clientX) / 2, clientY: (first.clientY + second.clientY) / 2 });
+      } else {
+        heroDragged ||= Math.hypot(event.clientX - heroDrag.x, event.clientY - heroDrag.y) >= 4;
+        if (heroDrag.holdUntilMoved && !heroDragged) return;
+        heroDrag.holdUntilMoved = false;
+        aimHeroDrag(event);
+      }
+      return;
+    }
+    if (event.pointerType === 'mouse') {
+      targetPointerInside = true;
+      queueTargetFeedback();
+    }
+    if (!sceneReady || introPlaying || event.pointerType !== 'mouse') return;
+    followPropPointer(event);
   });
 
   prop.addEventListener('keydown', event => {
@@ -3010,6 +3483,10 @@ float waterRipple(vec2 point, float progress) {
   });
 
   viewport.addEventListener('wheel', (event) => {
+    if (document.documentElement.classList.contains('is-hero-loading')) {
+      if (event.cancelable) event.preventDefault();
+      return;
+    }
     if (event.ctrlKey || event.deltaY === 0 || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
 
     const delta = event.deltaY * ([1, 16, 120][event.deltaMode] ?? 1);
@@ -3048,17 +3525,10 @@ float waterRipple(vec2 point, float progress) {
   viewport.addEventListener('pointerleave', (event) => {
     if (event.pointerType === 'mouse') {
       targetPointerInside = false;
-      if (!transitionRunning) resetTargetFeedback();
+      if (!transitionRunning && !targetDragActive && !targetAimHeld) resetTargetFeedback();
     }
-    if (transitionRunning || event.pointerType !== 'mouse') return;
-    lensHovering = false;
-    stopLensDraw();
-    lastPropPointer = undefined;
-    prop.classList.add('is-returning');
-    prop.style.removeProperty('--tilt-x');
-    prop.style.removeProperty('--tilt-y');
-    prop.style.removeProperty('--drift-x');
-    prop.style.removeProperty('--drift-y');
+    if (transitionRunning || heroDrag || event.pointerType !== 'mouse') return;
+    returnPropToCenter();
   });
 }
 </script>

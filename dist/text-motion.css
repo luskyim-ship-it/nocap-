@@ -5,18 +5,6 @@
 }
 .text-assembly-word { white-space: nowrap }
 .text-assembly-letter { display: inline-block }
-.text-motion-toggle {
-  position: fixed;
-  z-index: 5;
-  right: 1rem;
-  bottom: 1rem;
-  padding: .5rem .8rem;
-  border: 1px solid #858585;
-  border-radius: .35rem;
-  background: #fff;
-  color: #181818;
-  font: inherit;
-}
 @media (prefers-reduced-motion: reduce) {
   .text-float { transform: none !important }
 }
